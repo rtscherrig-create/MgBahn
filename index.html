@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>AZG-Check Dienstplan</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="data:image/png;base64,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"><link rel="icon" href="data:image/png;base64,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"><meta name="theme-color" content="#141414"><meta name="apple-mobile-web-app-title" content="AZG-Check">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchtern, präzise, wie ein Dienstzettel im Führerstand
+   IDEA: der Tagesfahrplan – jede Zeile ein Tag, eine 24-h-Schiene mit dem Dienst darauf
+   PICTURE: die Dienstliste selbst mit Zeitschiene, Pausen als Lücken, Signalpunkt pro Tag
+   COLOUR+TYPE: Weiss/Schwarz, Betonflächen, Signalrot für Verstösse, Gelb für Prüfen; Barlow + Barlow Condensed
+   LAYOUT: Kopf, Übersicht, Liste; unten Tabs Dienstplan / Touren / Regeln */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131415);--ink:light-dark(#141414,#f1f0ec);--mut:light-dark(#62625e,#a3a39d);--pl:light-dark(#ecebe6,#222325);--ln:light-dark(#d9d8d2,#33353a);--red:light-dark(#d4001a,#ff4d5e);--yel:light-dark(#e0a100,#ffcc33);--grn:light-dark(#0c7a43,#3ccf82);--bar:light-dark(#141414,#e9e8e3);--card:light-dark(#fff,#1b1c1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.num,.c{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;border-bottom:1px solid var(--ln);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font:700 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.01em;flex:1}
+header h1 small{display:block;font:500 14px/1.3 Barlow,sans-serif;color:var(--mut);margin-top:3px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ln);background:var(--card);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{color:var(--red);border-color:var(--red)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:15px}
+.sync{font-size:13px;color:var(--mut)}
+main{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+.view[hidden]{display:none}
+body:not(.adm) .adm-only{display:none!important}
+#gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}#gate[hidden]{display:none}#gate .box{width:min(420px,100%)}#gate h2{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0 0 6px}#gate p{color:var(--mut);margin:0 0 16px}#gate .in{margin-bottom:10px}#gate .btn{width:100%;margin-top:8px}#gate .err{color:var(--red);font-weight:600;min-height:1.5em}
+</style>
+<header>
+  <h1>AZG-Check<small id="sub">Dienstplan importieren und prüfen</small></h1>
+  <label class="btn pri" style="display:inline-flex;align-items:center" for="file">.ics importieren</label>
+  <input id="file" type="file" accept=".ics,text/calendar" hidden>
+</header>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin:16px 0}
+.sum div{background:var(--card);padding:12px}
+.sum b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
+.sum span{font-size:13px;color:var(--mut)}
+.sum .r b{color:var(--red)}.sum .y b{color:var(--yel)}.sum .g b{color:var(--grn)}
+@media(max-width:520px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mon{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:6px}
+.mon li{padding:10px 12px;border-radius:10px;background:var(--pl);font-size:15px}
+.mon li.e{border-left:4px solid var(--red)}.mon li.w{border-left:4px solid var(--yel)}.mon li.o{border-left:4px solid var(--grn)}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--ln);background:var(--card);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:40px 20px;text-align:center;color:var(--mut);border:2px dashed var(--ln);border-radius:16px;margin:20px 0}
+.empty b{display:block;color:var(--ink);font:700 24px/1.1 "Barlow Condensed",sans-serif;margin-bottom:6px}
+</style>
+<main>
+<section class="view" id="v-plan">
+  <div id="summary"></div>
+  <div class="flt" role="group" aria-label="Filter">
+    <button class="chip" data-f="all" aria-pressed="true">Alle Tage</button>
+    <button class="chip" data-f="bad" aria-pressed="false">Nur Auffällige</button>
+    <button class="chip" data-f="work" aria-pressed="false">Nur Dienste</button>
+  </div>
+  <div id="days"></div>
+</section>
+
+<style>
+.day{border-bottom:1px solid var(--ln)}
+.row{display:grid;grid-template-columns:68px minmax(0,1fr) 22px;gap:12px;align-items:center;padding:12px 2px;width:100%;text-align:left;background:none;border:0}
+.dt{line-height:1.05}.dt b{display:block;white-space:nowrap;font:700 22px/1 "Barlow Condensed",sans-serif}.dt span{font-size:13px;color:var(--mut)}
+.dt.su b{color:var(--red)}
+.mid .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tag{font:700 20px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.tag.free{font-weight:600;color:var(--mut)}
+.tm{font:600 17px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.loc{font-size:13px;color:var(--mut)}
+.rail{position:relative;height:10px;margin-top:8px;background:var(--pl);border-radius:5px;overflow:hidden}
+.rail i{position:absolute;top:0;bottom:0;background:var(--bar);border-radius:2px}
+.rail i.br{background:var(--yel)}.rail i.au{background:light-dark(#9ad1b4,#2c7a55)}
+.rail u{position:absolute;top:0;bottom:0;width:1px;background:var(--ln)}
+.dot{width:14px;height:14px;border-radius:50%;justify-self:center}
+.dot.e{background:var(--red)}.dot.w{background:var(--yel)}.dot.o{background:var(--grn)}.dot.n{background:var(--ln)}
+.det{padding:0 2px 16px 80px}
+@media(max-width:420px){.det{padding-left:2px}}
+.iss{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.iss li{padding:8px 10px;border-radius:8px;background:var(--pl);font-size:15px;line-height:1.35}
+.iss li.e{border-left:4px solid var(--red)}.iss li.w{border-left:4px solid var(--yel)}.iss li.i{border-left:4px solid var(--ln)}
+.iss small{display:block;color:var(--mut);font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 14px;margin:0 0 10px}
+.kv div span{display:block;font-size:13px;color:var(--mut)}.kv div b{font:700 19px/1.1 "Barlow Condensed",sans-serif}
+.note{font-size:14px;color:var(--mut);margin:0 0 8px}
+</style>
+
+<section class="view" id="v-tours" hidden>
+  <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:16px 0">
+    <label style="flex:1 1 220px">Fahrplanperiode<input id="period" class="in" placeholder="z. B. Fahrplan 2027"></label>
+    <button class="btn pri adm-only" id="newTour">+ Tour erfassen</button>
+  </div>
+  <div id="tours"></div>
+  <p class="note">Unterbrechungen ab <span class="pm"></span> Min. zählen als Pause, ab <span class="am"></span> Min. als Arbeitsunterbrechung, kürzere als Arbeitszeit. Grenzwerte unter «Regeln» anpassbar.</p>
+</section>
+
+<style>
+.in{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--card)}
+label{font-size:14px;font-weight:600;color:var(--mut)}
+.tour{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 4px;border-bottom:1px solid var(--ln);align-items:center}
+.tour .tag{font-size:26px}
+.tour .meta{font-size:14px;color:var(--mut);grid-column:1/-1}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet[hidden]{display:none}
+.pane{background:var(--bg);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom))}
+.pane h2{margin:0 0 12px;font:700 28px/1.05 "Barlow Condensed",sans-serif}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.brk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:6px}
+.brk .k{grid-column:1/-1;font-size:13px;color:var(--mut);margin:-2px 0 6px}
+.x{min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--card);font-size:20px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--pl);border-radius:12px;padding:10px;margin:12px 0}
+.calc span{font-size:12px;color:var(--mut);display:block}.calc b{font:700 21px/1 "Barlow Condensed",sans-serif}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:14px}
+</style>
+
+<section class="view" id="v-rules" hidden>
+  <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Grenzwerte</h2>
+  <p class="note">Voreingestellt nach AZG/AZGV (Stand AZG 9.12.2018, AZGV 12.3.2019). Abweichende GAV- oder Firmenregeln hier anpassen.</p>
+  <div id="sets" class="g2"></div>
+  <div class="g2">
+    <label>Ruhetag-Codes<input class="in" data-c="ruhe"></label>
+    <label>Ausgleichstag-Codes<input class="in" data-c="ausgl"></label>
+    <label style="grid-column:1/-1">Abwesenheits-Codes (Ferien usw.)<input class="in" data-c="absent"></label>
+  </div>
+  <label style="display:flex;gap:10px;align-items:center;margin:4px 0 14px;color:var(--ink)"><input type="checkbox" id="auBreaks" style="width:22px;height:22px"> Arbeitsunterbrechungen beenden die ununterbrochene Arbeitszeit (5-h-Regel)</label>
+  <button class="btn sm adm-only" id="resetSet">Standardwerte</button>
+  <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:26px 0 8px">Was geprüft wird</h2>
+  <ul class="iss" id="ruleList"></ul>
+  <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:26px 0 8px">Daten</h2>
+  <p class="note" id="store"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn sm" id="bkOut">Sicherung kopieren</button>
+    <button class="btn sm" id="bkIn">Sicherung einfügen</button>
+    <button class="btn sm red" id="clrPlan">Dienstplan leeren</button>
+    <button class="btn sm" id="logout">Abmelden</button>
+  </div>
+  <textarea id="bkTxt" class="in" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
+  <button class="btn sm pri" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
+  <p class="note" style="margin-top:20px">Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+</section>
+<section class="view" id="v-users" hidden>
+  <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Benutzer</h2>
+  <p class="note">Nur eingetragene E-Mail-Adressen erhalten Zugang. Die Person öffnet danach die App und tippt auf «Erstes Mal: Konto aktivieren».</p>
+  <div class="g2"><label>E-Mail<input class="in" id="uMail" type="email" autocomplete="off"></label><label>Name<input class="in" id="uName" autocomplete="off"></label></div>
+  <button class="btn pri" id="uAdd">Einladen</button>
+  <div id="ulist" style="margin-top:16px"></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{min-height:60px;border:0;background:none;font-weight:600;color:var(--mut);font-size:15px}
+nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;max-width:90vw}
+.toast[hidden]{display:none}
+</style>
+<nav>
+  <button data-v="plan" aria-current="true">Dienstplan</button>
+  <button data-v="tours" aria-current="false">Touren</button>
+  <button data-v="rules" aria-current="false">Regeln</button>
+  <button data-v="users" aria-current="false" class="adm-only">Benutzer</button>
+</nav>
+<div id="gate"><div class="box" id="gbox"><h2>AZG-Check</h2><p>Wird geladen …</p></div></div>
+<div class="sheet" id="sheet" hidden><div class="pane" id="pane"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const DEF={pauseMin:30,auMin:20,maxShift:13,avgShift:12,maxWork:10,avgWork7:9,maxCont:5,contTol:10,restMin:11,restAvg:12,restEx:9,restFree:9,maxPauses:2,nightRow:7,night28:15,monthRuhe:4,maxGap:13,auBreaks:true,ruhe:'R,RF',ausgl:'A',absent:'FE,K,U,MIL,UNF'};
+const SETS=[['pauseMin','Pause ab (Min.)'],['auMin','Arbeitsunterbrechung ab (Min.)'],['maxShift','Dienstschicht max. (h)'],['avgShift','Dienstschicht Ø 28 Tage (h)'],['maxWork','Arbeitszeit pro Schicht max. (h)'],['avgWork7','Arbeitszeit Ø 7 Arbeitstage (h)'],['maxCont','Ununterbrochen max. (h)'],['contTol','Toleranz 1× pro Woche (Min.)'],['restMin','Ruheschicht min. (h)'],['restAvg','Ruheschicht Ø 28 Tage (h)'],['restEx','Ruheschicht Ausnahme min. (h)'],['restFree','Ruhezeit vor Ruhetag min. (h)'],['maxPauses','Pausen pro Schicht max.'],['nightRow','Nachtdienste in Folge max.'],['night28','Nachtdienste in 28 Tagen max.'],['monthRuhe','Ruhetage pro Monat min.'],['maxGap','Tage zwischen Ruhetagen max.']];
+const PRESET=[];
+let S={tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};
+let filter='all',open=new Set();
+
+/* ---------- Zeit ---------- */
+const ZF=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function zWall(ms){const p={};for(const x of ZF.formatToParts(new Date(ms)))p[x.type]=x.value;return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute)}
+const dIdx=d=>Math.round(Date.parse(d+'T00:00:00Z')/864e5);
+const dStr=i=>new Date(i*864e5).toISOString().slice(0,10);
+const dOf=wm=>dStr(Math.floor(wm/1440));
+const hm=wm=>{const m=((wm%1440)+1440)%1440;return pad(m/60|0)+':'+pad(m%60)};
+const toMin=t=>{const[h,m]=String(t||'0:0').split(':');return(+h||0)*60+(+m||0)};
+const dur=m=>{m=Math.round(m);const s=m<0?'−':'';m=Math.abs(m);return s+(m/60|0)+':'+pad(m%60)};
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const codes=s=>new Set(String(s||'').toUpperCase().split(/[,;\s]+/).filter(Boolean));
+const norm=s=>String(s||'').trim().toUpperCase();
+
+/* ---------- ICS ---------- */
+function parseICS(txt){
+  const lines=txt.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');const out=[];let cur=null;
+  for(const l of lines){
+    if(l==='BEGIN:VEVENT'){cur={};continue}
+    if(l==='END:VEVENT'){if(cur)out.push(cur);cur=null;continue}
+    if(!cur)continue;const i=l.indexOf(':');if(i<0)continue;
+    cur[l.slice(0,i).split(';')[0].toUpperCase()]=l.slice(i+1);
+  }
+  return out;
+}
+const unesc=v=>String(v||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+function wall(v){
+  const m=String(v||'').match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/);if(!m)return null;
+  if(!m[4])return{day:`${m[1]}-${m[2]}-${m[3]}`};
+  let ms=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]);if(m[7])ms=zWall(ms);
+  return{wm:ms/6e4};
+}
+function importICS(txt,name){
+  const raw=parseICS(txt),evs=[],hol=new Map(S.holidays.map(h=>[h.d,h.n]));
+  for(const e of raw){
+    const a=wall(e.DTSTART);if(!a)continue;const b=wall(e.DTEND);
+    const code=unesc(e.SUMMARY),desc=unesc(e.DESCRIPTION),loc=unesc(e.LOCATION);
+    if(a.wm!=null&&b&&b.wm===a.wm){hol.set(dOf(a.wm),code);continue}
+    if(a.day)evs.push({d:a.day,code,desc});
+    else evs.push({d:dOf(a.wm),s:a.wm,e:b&&b.wm!=null?b.wm:a.wm,code,desc,loc});
+  }
+  if(!evs.length){toast('Keine Dienste in der Datei gefunden');return}
+  const ds=new Set(evs.map(x=>x.d));
+  S.events=S.events.filter(x=>!ds.has(x.d)).concat(evs).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:(x.s??-1)-(y.s??-1));
+  S.holidays=[...hol].map(([d,n])=>({d,n})).sort((x,y)=>x.d<y.d?-1:1);
+  S.file=name;S.imported=new Date().toLocaleString('de-CH');
+  save('plan');render();toast(ds.size+' Tage importiert');
+}
+
+/* ---------- Touren ---------- */
+function dayType(d,hol){const w=new Date(d+'T00:00:00Z').getUTCDay();return hol.has(d)||w===0?'su':w===6?'sa':'wd'}
+function matchTour(e,hol){
+  const k=norm(e.code);const c=S.tours.filter(t=>norm(t.nr)===k&&(!t.from||e.d>=t.from)&&(!t.to||e.d<=t.to));if(!c.length)return null;
+  const ty=dayType(e.d,hol),st=hm(e.s);
+  return c.map(t=>({t,sc:(t.valid==='all'||t.valid===ty?2:-5)+(t.start===st?3:0)})).sort((a,b)=>b.sc-a.sc)[0].t;
+}
+function kind(len){const s=S.set;return len>=s.pauseMin?'P':len>=s.auMin?'AU':'K'}
+function placeBreaks(t,base,s,e){
+  const ts=s,out=[];let lost=0;
+  for(const b of t.breaks||[]){
+    const f=ts+((toMin(b.f)-toMin(t.start)+1440)%1440),len=(toMin(b.t)-toMin(b.f)+1440)%1440;
+    if(!len)continue;
+    if(f>=s&&f+len<=e)out.push({f,t:f+len,len,k:kind(len)});else lost++;
+  }
+  return{list:out.sort((a,b)=>a.f-b.f),lost};
+}
+
+/* ---------- Prüfung ---------- */
+function analyze(){
+  const st=S.set,R=codes(st.ruhe),A=codes(st.ausgl),AB=codes(st.absent);
+  const hol=new Map(S.holidays.map(h=>[h.d,h.n]));
+  const days=new Map(),get=d=>{if(!days.has(d))days.set(d,{d,codes:[],notes:[],shifts:[],iss:[]});return days.get(d)};
+  for(const e of S.events){
+    const x=get(e.d);
+    if(e.s==null){norm(e.code)==='NOTE'?x.notes.push(e.desc):x.codes.push(e.code)}
+    else{
+      const sh={d:e.d,s:e.s,e:Math.max(e.e,e.s),code:e.code,loc:e.loc,desc:e.desc,iss:[],br:[],tour:matchTour(e,hol)};
+      if(sh.tour){const p=placeBreaks(sh.tour,dIdx(e.d)*1440,sh.s,sh.e);sh.br=p.list;sh.lost=p.lost}
+      x.shifts.push(sh);
+    }
+  }
+  if(!days.size)return null;
+  const keys=[...days.keys()].sort(),i0=dIdx(keys[0]),i1=dIdx(keys.at(-1));
+  for(let i=i0;i<=i1;i++)get(dStr(i));
+  const list=[...days.values()].sort((a,b)=>a.d<b.d?-1:1);
+  for(const x of list){
+    x.hol=hol.get(x.d)||'';x.w=new Date(x.d+'T00:00:00Z').getUTCDay();x.sun=x.w===0||!!x.hol;
+    const up=x.codes.map(norm);x.ruhe=up.some(c=>R.has(c));x.ausgl=up.some(c=>A.has(c));x.abs=up.some(c=>AB.has(c));
+    if(x.ruhe&&x.shifts.length)x.iss.push(['e','AZG Art. 10','Dienst an einem Ruhetag eingeteilt']);
+  }
+  const ruheIdx=list.filter(x=>x.ruhe).map(x=>dIdx(x.d));
+  const block=d=>{const i=dIdx(d);let n=0;for(const r of ruheIdx)if(r<i)n++;return n};
+  const cnt={},bump=(k)=>(cnt[k]=(cnt[k]||0)+1);
+  const sh=list.flatMap(x=>x.shifts).sort((a,b)=>a.s-b.s);
+  const H=60;
+
+  for(const s of sh){
+    const I=(l,a,t)=>s.iss.push([l,a,t]);
+    s.D=s.e-s.s;s.blk=block(s.d);
+    const P=s.br.filter(b=>b.k==='P'),AU=s.br.filter(b=>b.k==='AU');
+    s.P=P.reduce((a,b)=>a+b.len,0);s.W=s.tour?s.D-s.P:null;
+    s.night=false;for(let m=Math.floor(s.s/1440)*1440;m<s.e;m+=1440)if(s.s<m+240&&s.e>m)s.night=true;
+    if(s.D>st.maxShift*H)I('e','AZG Art. 6',`Dienstschicht ${dur(s.D)} h – Maximum ${st.maxShift} h`);
+    else if(s.D>st.avgShift*H){if(bump('d12_'+s.blk)>1)I('e','AZG Art. 6',`Dienstschicht ${dur(s.D)} h: über ${st.avgShift} h ist nur einmal zwischen zwei Ruhetagen erlaubt`);else I('i','AZG Art. 6',`Dienstschicht über ${st.avgShift} h – einmal zwischen zwei Ruhetagen zulässig`)}
+    if(!s.tour){
+      I('w','Tourdaten fehlen',`«${s.code}» ist nicht im Tourenkatalog – Pausen und Arbeitszeit können nicht geprüft werden`);
+      if(s.D>st.maxWork*H)I('w','AZG Art. 4',`Dienstschicht ${dur(s.D)} h – Arbeitszeit evtl. über ${st.maxWork} h`);
+      continue;
+    }
+    if(s.tour.start!==hm(s.s)||s.tour.end!==hm(s.e))I('i','Abweichung',`Zeiten weichen vom Katalog ab (Katalog ${s.tour.start}–${s.tour.end})`);
+    if(s.lost)I('w','Abweichung',`${s.lost} Unterbrechung(en) aus dem Katalog liegen ausserhalb der Dienstzeit`);
+    if(s.W>st.maxWork*H)I('e','AZG Art. 4 Abs. 3',`Arbeitszeit ${dur(s.W)} h – Maximum ${st.maxWork} h`);
+    if(s.D>st.maxCont*H){
+      if(!P.length){
+        if(s.D>9*H)I('e','AZG Art. 7',`Keine Pause (≥ ${st.pauseMin} Min.) – bei Dienstschichten über 9 h vorgeschrieben`);
+        else if(!AU.length)I('e','AZG Art. 7','Weder Pause noch Arbeitsunterbrechung (≥ '+st.auMin+' Min.)');
+        else I('i','AZG Art. 7','Pause durch Arbeitsunterbrechung ersetzt – zulässig bis 9 h Dienstschicht');
+      }
+    }
+    if(P.length>st.maxPauses)I('w','AZGV Art. 16 Abs. 4',`${P.length} Pausen – mehr als ${st.maxPauses} nur mit Vereinbarung`);
+    if(P.some(b=>b.len<60))I('i','AZGV Art. 16 Abs. 1','Pause unter 60 Min. – Kürzung auf 45 Min. nach Anhörung, auf 30 Min. mit Vereinbarung');
+    if(s.D>9*H)for(const b of P)if(b.f-s.s<120||s.e-b.t<180)I('e','AZG Art. 7 Abs. 5',`Pause ${hm(b.f)}–${hm(b.t)} liegt in den ersten 2 h oder letzten 3 h der Dienstschicht (über 9 h nicht zulässig)`);
+    for(const b of P){const m0=Math.floor(b.f/1440)*1440,inN=(b.f>=m0+1320||b.f<m0+360)&&(b.t<=m0+360||b.t<=m0+1440+360&&b.f>=m0+1320);if(inN)I('i','AZGV Art. 16 Abs. 5',`Pause ${hm(b.f)}–${hm(b.t)} liegt ganz zwischen 22 und 6 Uhr – nur zur Einhaltung der 5-h-Regel oder mit Vereinbarung`)}
+    if(P.length===1){const f=((P[0].f+P[0].t)/2-s.s)/s.D;if(f<.25||f>.75)I('i','AZG Art. 7','Pause liegt nicht etwa in der Mitte der Arbeitszeit')}
+    const cut=s.br.filter(b=>b.k==='P'||(st.auBreaks&&b.k==='AU'));let cur=s.s,lng=0;
+    for(const b of cut){lng=Math.max(lng,b.f-cur);cur=b.t}lng=Math.max(lng,s.e-cur);s.cont=lng;
+    if(lng>st.maxCont*H+st.contTol)I('e','AZGV Art. 16 Abs. 3',`${dur(lng)} h ununterbrochen gearbeitet – Maximum ${st.maxCont} h`);
+    else if(lng>st.maxCont*H){if(bump('ct_'+s.blk)>1)I('e','AZGV Art. 16 Abs. 3',`${dur(lng)} h ununterbrochen – Toleranz nur einmal zwischen zwei Ruhetagen`);else I('i','AZGV Art. 16 Abs. 3',`${dur(lng)} h ununterbrochen – Toleranz von ${st.contTol} Min. genutzt`)}
+  }
+
+  const dayMap=new Map(list.map(x=>[x.d,x])),regRest=[];
+  for(let i=1;i<sh.length;i++){
+    const p=sh[i-1],c=sh[i],gap=c.s-p.e,I=(l,a,t)=>c.iss.push([l,a,t]);
+    c.rest=gap;
+    if(gap<0){I('e','Überschneidung','Dienst überschneidet sich mit dem vorherigen');continue}
+    let n=0,abs=false;for(let k=dIdx(p.d)+1;k<dIdx(c.d);k++){const x=dayMap.get(dStr(k));if(x&&(x.ruhe||x.ausgl))n++;if(x&&x.abs)abs=true}
+    c.restFree=n;
+    if(n){const req=n*1440+st.restFree*H;if(gap<req)I('e','AZG Art. 10',`Zwischen Dienstende (${hm(p.e)}) und Dienstbeginn liegen ${dur(gap)} h – für ${n} freie(n) Tag(e) mit Ruhezeit sind mind. ${dur(req)} h nötig`);continue}
+    if(abs||gap>=36*H)continue;
+    regRest.push(c);
+    if(gap<st.restEx*H)I('e','AZG Art. 8',`Ruheschicht ${dur(gap)} h – auch ausnahmsweise mind. ${st.restEx} h`);
+    else if(gap<st.restMin*H)I('w','AZG Art. 8',`Ruheschicht ${dur(gap)} h – unter ${st.restMin} h nur ausnahmsweise und mit Kompensation`);
+    else if(gap<st.restAvg*H){if(bump('r11_'+c.blk)>1)I('e','AZG Art. 8',`Ruheschicht ${dur(gap)} h – Verkürzung unter ${st.restAvg} h nur einmal zwischen zwei Ruhetagen`);else I('i','AZG Art. 8',`Ruheschicht ${dur(gap)} h – verkürzt (einmal zwischen zwei Ruhetagen zulässig)`)}
+  }
+  regRest.forEach((c,i)=>{if(c.rest<st.restMin*H){const nx=regRest.slice(i,i+4);if(nx.length===4&&nx.reduce((a,x)=>a+x.rest,0)/4<st.restAvg*H)c.iss.push(['e','AZGV Art. 18 Abs. 6','Verkürzung nicht kompensiert: diese und die nächsten 3 Ruheschichten ergeben im Ø weniger als '+st.restAvg+' h'])}});
+
+  sh.forEach((c,i)=>{
+    const di=dIdx(c.d),full=di-27>=i0,lvl=full?'e':'w',suf=full?'':' (Basis: weniger als 28 Tage Daten)';
+    const win=sh.filter(x=>{const k=dIdx(x.d);return k<=di&&k>di-28});
+    const aD=win.reduce((a,x)=>a+x.D,0)/win.length;
+    if(aD>st.avgShift*H)c.iss.push([lvl,'AZG Art. 6',`Ø Dienstschicht über 28 Tage ${dur(aD)} h – max. ${st.avgShift} h${suf}`]);
+    const rw=regRest.filter(x=>{const k=dIdx(x.d);return k<=di&&k>di-28});
+    if(rw.length>=3){const aR=rw.reduce((a,x)=>a+x.rest,0)/rw.length;if(aR<st.restAvg*H)c.iss.push([lvl,'AZG Art. 8',`Ø Ruheschicht über 28 Tage ${dur(aR)} h – mind. ${st.restAvg} h${suf}`])}
+    if(i>=6){const w7=sh.slice(i-6,i+1);if(w7.every(x=>x.W!=null)){const a=w7.reduce((s,x)=>s+x.W,0)/7;if(a>st.avgWork7*H)c.iss.push(['e','AZG Art. 4 Abs. 3',`Ø Arbeitszeit der letzten 7 Arbeitstage ${dur(a)} h – max. ${st.avgWork7} h`])}}
+    if(c.night){let r=0;for(let k=i;k>=0&&sh[k].night;k--)r++;if(r>st.nightRow)c.iss.push(['e','AZG Art. 9',`${r}. Nachtdienst in Folge – max. ${st.nightRow}`]);
+      const n28=win.filter(x=>x.night).length;if(n28>st.night28)c.iss.push(['e','AZG Art. 9',`${n28} Nachtdienste in 28 Tagen – max. ${st.night28}`])}
+  });
+
+  const rr=[...ruheIdx];
+  for(let k=0;k<rr.length;k++){const nx=k+1<rr.length?rr[k+1]:i1+1;if(nx-rr[k]-1>st.maxGap){const x=dayMap.get(dStr(rr[k]+st.maxGap+1));if(x)x.iss.push(['e','AZGV Art. 20 Abs. 2',`Mehr als ${st.maxGap} Tage ohne Ruhetag`])}}
+
+  const months=[];const mk=new Set(list.map(x=>x.d.slice(0,7)));
+  for(const m of mk){const md=list.filter(x=>x.d.startsWith(m)),[y,mo]=m.split('-').map(Number),last=new Date(Date.UTC(y,mo,0)).getUTCDate();
+    const full=md[0].d.endsWith('-01')&&md.length===last,rt=md.filter(x=>x.ruhe).length,rs=md.filter(x=>x.ruhe&&x.sun).length;
+    const ok=rt>=st.monthRuhe&&rs>=1;months.push({m:MON[mo-1]+' '+y,full,rt,rs,ok});}
+
+  for(const x of list){x.all=[...x.iss,...x.shifts.flatMap(s=>s.iss)];x.lvl=x.all.some(i=>i[0]==='e')?'e':x.all.some(i=>i[0]==='w')?'w':x.shifts.length?'o':'n'}
+  return{list,sh,months,i0,i1};
+}
+
+/* ---------- Darstellung ---------- */
+function rail(x){
+  const base=dIdx(x.d)*1440,pc=v=>Math.max(0,Math.min(100,(v-base)/14.4));
+  let h='<u style="left:25%"></u><u style="left:50%"></u><u style="left:75%"></u>';
+  for(const s of x.shifts){h+=`<i style="left:${pc(s.s)}%;width:${pc(s.e)-pc(s.s)}%"></i>`;for(const b of s.br)if(b.k!=='K')h+=`<i class="${b.k==='P'?'br':'au'}" style="left:${pc(b.f)}%;width:${pc(b.t)-pc(b.f)}%"></i>`}
+  return`<div class="rail" aria-hidden="true">${h}</div>`;
+}
+function dayHTML(x){
+  const [,m,d]=x.d.split('-'),isOpen=open.has(x.d);
+  const tags=x.shifts.length?x.shifts.map(s=>`<span class="tag">${esc(s.code)}</span><span class="tm">${hm(s.s)}–${hm(s.e)}${s.e>=(dIdx(x.d)+1)*1440?'⁺¹':''}</span>${s.loc?`<span class="loc">${esc(s.loc)}</span>`:''}`).join(' '):(x.codes.length?`<span class="tag free">${esc(x.codes.join(' · '))}</span>`:'<span class="tag free">–</span>');
+  const nI=x.all.filter(i=>i[0]!=='i').length;
+  let det='';
+  if(isOpen){
+    det='<div class="det">';
+    if(x.hol)det+=`<p class="note">Feiertag: ${esc(x.hol)}</p>`;
+    for(const n of x.notes)det+=`<p class="note">Notiz: ${esc(n)}</p>`;
+    for(const s of x.shifts){
+      det+=`<div class="kv"><div><span>Dienstschicht</span><b>${dur(s.D)} h</b></div><div><span>Arbeitszeit</span><b>${s.W!=null?dur(s.W)+' h':'?'}</b></div><div><span>Pausen</span><b>${s.tour?dur(s.P)+' h':'?'}</b></div><div><span>Längster Block</span><b>${s.cont!=null?dur(s.cont)+' h':'?'}</b></div><div><span>Ruheschicht davor</span><b>${s.rest!=null?dur(s.rest)+' h':'–'}</b></div><div><span>Nachtdienst</span><b>${s.night?'ja':'nein'}</b></div></div>`;
+      if(s.br.length)det+=`<p class="note">${s.br.map(b=>`${hm(b.f)}–${hm(b.t)} ${b.k==='P'?'Pause':b.k==='AU'?'Arbeitsunterbr.':'kurz'} (${b.len}′)`).join(' · ')}</p>`;
+    }
+    det+='<ul class="iss">'+(x.all.length?x.all.map(i=>`<li class="${i[0]}">${esc(i[2])}<small>${esc(i[1])}</small></li>`).join(''):`<li class="i">${x.shifts.length?'Keine Auffälligkeiten':'Kein Dienst'}</li>`)+'</ul>';
+    for(const s of x.shifts)det+=`<button class="btn sm adm-only" data-tour="${esc(s.code)}" data-st="${hm(s.s)}" data-en="${hm(s.e)}" data-d="${x.d}">${s.tour?'Tour '+esc(s.code)+' bearbeiten':'Tour '+esc(s.code)+' erfassen'}</button> `;
+    det+='</div>';
+  }
+  return`<div class="day"><button class="row" data-day="${x.d}" aria-expanded="${isOpen}"><div class="dt ${x.sun?'su':''}"><b>${WD[x.w]} ${+d}.</b><span>${MON[+m-1].slice(0,3)}</span></div><div class="mid"><div class="top">${tags}</div>${x.shifts.length?rail(x):''}</div><span class="dot ${x.lvl}" title="${nI} Hinweise"></span></button>${det}</div>`;
+}
+let R=null;
+function render(){
+  $('#sub').textContent=(S.period||'Dienstplan importieren und prüfen')+(S.file?' · '+S.file:'');
+  R=analyze();
+  if(!R){$('#summary').innerHTML='';$('#days').innerHTML='<div class="empty"><b>Noch kein Dienstplan</b>Tippe oben auf «.ics importieren» und wähle den Export aus RailOpt. Danach die Touren unter «Touren» mit Pausen erfassen.</div>';renderTours();return}
+  const L=R.list,err=L.filter(x=>x.lvl==='e').length,wr=L.filter(x=>x.lvl==='w').length,ok=L.filter(x=>x.lvl==='o').length,nk=R.sh.filter(s=>!s.tour).length;
+  const W=R.sh.reduce((a,s)=>a+(s.W??0),0);
+  $('#summary').innerHTML=`<div class="sum"><div class="r"><b>${err}</b><span>Tage mit Verstoss</span></div><div class="y"><b>${wr}</b><span>zu prüfen</span></div><div class="g"><b>${ok}</b><span>Dienste i. O.</span></div><div><b>${dur(W)}</b><span>Arbeitszeit h${nk?` (${nk} Dienste ohne Tourdaten)`:''}</span></div></div>`+
+   '<ul class="mon">'+R.months.map(m=>m.full?`<li class="${m.ok?'o':'e'}"><b>${m.m}:</b> ${m.rt} Ruhetage, davon ${m.rs} am Sonntag/Feiertag ${m.ok?'– erfüllt':`– verlangt ${S.set.monthRuhe} Ruhetage inkl. 1 Sonntag (AZGV Art. 20)`}</li>`:`<li class="i"><b>${m.m}</b> (unvollständig): ${m.rt} Ruhetage, ${m.rs} am Sonntag/Feiertag</li>`).join('')+'</ul>';
+  const vis=L.filter(x=>filter==='all'||(filter==='bad'?x.lvl==='e'||x.lvl==='w':x.shifts.length));
+  $('#days').innerHTML=vis.map(dayHTML).join('')||'<div class="empty"><b>Nichts gefunden</b>Keine Tage für diesen Filter.</div>';
+  renderTours();
+}
+function renderTours(){
+  $$('.pm').forEach(e=>e.textContent=S.set.pauseMin);$$('.am').forEach(e=>e.textContent=S.set.auMin);
+  if(document.activeElement!==$('#period'))$('#period').value=S.period;
+  const V={all:'alle Tage',wd:'Mo–Fr',sa:'Samstag',su:'So/Feiertag'};
+  const used=new Map();if(R)for(const s of R.sh)if(s.tour)used.set(s.tour.id,(used.get(s.tour.id)||0)+1);
+  const missing=R?[...new Set(R.sh.filter(s=>!s.tour).map(s=>s.code))]:[];
+  const preN=PRESET.filter(p=>!S.tours.some(t=>t.src===p.src&&t.nr===p.nr)).length;
+  $('#tours').innerHTML=(preN?`<ul class="iss"><li class="i"><b>${preN} Touren aus RailOpt-PDF «Fahrplantag 360»</b> – Beginn, Ende, Arbeitsunterbrechungen (‹ ›) und Pausen (Lücken ab 30 Min.). Gültig vorerst für alle Tage.<small><button class="btn sm pri" id="preGo" style="margin-top:8px">Übernehmen</button></small></li></ul>`:'')+(missing.length?`<ul class="iss"><li class="w">Im Dienstplan ohne Tourdaten: ${missing.map(esc).join(', ')}<small>${isAdmin?'Tippe im Dienstplan auf den Tag und dann auf «Tour erfassen» – Zeiten werden übernommen.':'Der Admin muss diese Touren im gemeinsamen Katalog erfassen.'}</small></li></ul>`:'')+
+   ([...S.tours].sort((a,b)=>String(a.nr).localeCompare(String(b.nr),'de',{numeric:true})).map(t=>{
+     const m=metrics(t);
+     return`<div class="tour"><div><span class="tag">${esc(t.nr)}</span> <span class="tm">${esc(t.start)}–${esc(t.end)}</span></div><button class="btn sm adm-only" data-edit="${esc(t.id)}">Bearbeiten</button><div class="meta">${V[t.valid]||'alle Tage'}${t.from||t.to?` (${t.from?fd(t.from):''}–${t.to?fd(t.to):''})`:''} · Dienstschicht ${dur(m.D)} h · Arbeitszeit ${dur(m.W)} h · ${m.np} Pause(n) · ${m.na} Arbeitsunterbr.${used.get(t.id)?` · ${used.get(t.id)}× im Plan`:''}${t.note?' · '+esc(t.note):''}</div></div>`}).join('')||'<div class="empty"><b>Noch keine Touren</b>Erfasse für jede Tour Beginn, Ende und die Unterbrechungen.</div>');
+}
+const fd=d=>{const[y,m,dd]=d.split('-');return +dd+'.'+(+m)+'.'+y.slice(2)};
+function metrics(t){
+  const s=toMin(t.start),D=((toMin(t.end)-s+1439)%1440)+1,p=placeBreaks(t,0,s,s+D);
+  const P=p.list.filter(b=>b.k==='P');const cut=p.list.filter(b=>b.k==='P'||(S.set.auBreaks&&b.k==='AU'));let c=s,l=0;for(const b of cut){l=Math.max(l,b.f-c);c=b.t}l=Math.max(l,s+D-c);
+  return{D,W:D-P.reduce((a,b)=>a+b.len,0),np:P.length,na:p.list.filter(b=>b.k==='AU').length,cont:l,lost:p.lost};
+}
+
+/* ---------- Tour-Editor ---------- */
+let edit=null,delArm=false;
+function openTour(t){
+  edit=JSON.parse(JSON.stringify(t));delArm=false;drawTour();$('#sheet').hidden=false;
+}
+function drawTour(){
+  const t=edit,isNew=!S.tours.some(x=>x.id===t.id);
+  $('#pane').innerHTML=`<h2>${isNew?'Tour erfassen':'Tour '+esc(t.nr)}</h2>
+  <div class="g2"><label>Tour-Nr.<input class="in" id="tNr" value="${esc(t.nr)}" autocomplete="off"></label>
+  <label>Gültig<select class="in" id="tVal">${[['all','alle Tage'],['wd','Mo–Fr'],['sa','Samstag'],['su','So/Feiertag']].map(([v,l])=>`<option value="${v}"${t.valid===v?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label>Gültig ab<input class="in" type="date" id="tFr" value="${esc(t.from||'')}"></label><label>Gültig bis<input class="in" type="date" id="tTo" value="${esc(t.to||'')}"></label>
+  <label>Beginn<input class="in" type="time" id="tSt" value="${esc(t.start)}"></label><label>Ende<input class="in" type="time" id="tEn" value="${esc(t.end)}"></label></div>
+  <label style="display:block;margin-bottom:6px">Unterbrechungen</label><div id="brks">${t.breaks.map((b,i)=>`<div class="brk"><label>von<input class="in" type="time" data-b="${i}" data-k="f" value="${esc(b.f)}"></label><label>bis<input class="in" type="time" data-b="${i}" data-k="t" value="${esc(b.t)}"></label><button class="x" data-rm="${i}" aria-label="Entfernen">×</button><div class="k" id="k${i}"></div></div>`).join('')}</div>
+  <button class="btn sm" id="addB">+ Unterbrechung</button>
+  <div class="calc" id="calc"></div>
+  <label>Notiz<input class="in" id="tNote" value="${esc(t.note||'')}"></label>
+  <div class="acts"><span>${isNew?'':`<button class="btn sm red" id="tDel">${delArm?'Wirklich löschen?':'Löschen'}</button>`}</span><span style="display:flex;gap:8px"><button class="btn" id="tCan">Abbrechen</button><button class="btn pri" id="tSave">Speichern</button></span></div>`;
+  calc();
+}
+function readTour(){edit.nr=$('#tNr').value.trim();edit.valid=$('#tVal').value;edit.start=$('#tSt').value;edit.end=$('#tEn').value;edit.note=$('#tNote').value.trim();edit.from=$('#tFr').value;edit.to=$('#tTo').value;$$('[data-b]').forEach(i=>edit.breaks[+i.dataset.b][i.dataset.k]=i.value)}
+function calc(){
+  readTour();const t=edit;if(!t.start||!t.end){$('#calc').innerHTML='<div style="grid-column:1/-1">Beginn und Ende eingeben</div>';return}
+  t.breaks.forEach((b,i)=>{const el=$('#k'+i);if(!el)return;if(!b.f||!b.t){el.textContent='';return}const len=(toMin(b.t)-toMin(b.f)+1440)%1440,k=kind(len);el.textContent=`${len} Min. · ${k==='P'?'Pause':k==='AU'?'Arbeitsunterbrechung (zählt als Arbeitszeit)':'kurze Unterbrechung (Arbeitszeit)'}`});
+  const m=metrics({...t,breaks:t.breaks.filter(b=>b.f&&b.t)}),st=S.set;
+  const flag=(v,lim)=>v>lim?` style="color:var(--red)"`:'';
+  $('#calc').innerHTML=`<div><span>Dienstschicht</span><b${flag(m.D,st.maxShift*60)}>${dur(m.D)}</b></div><div><span>Arbeitszeit</span><b${flag(m.W,st.maxWork*60)}>${dur(m.W)}</b></div><div><span>Längster Block</span><b${flag(m.cont,st.maxCont*60)}>${dur(m.cont)}</b></div>${m.lost?'<div style="grid-column:1/-1;color:var(--red);font-size:14px">Eine Unterbrechung liegt ausserhalb der Dienstzeit</div>':''}`;
+}
+$('#pane').addEventListener('input',e=>{if(e.target.matches('input,select'))calc()});
+$('#pane').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='addB'){readTour();edit.breaks.push({f:'',t:''});drawTour();$$('[data-k="f"]').at(-1)?.focus()}
+  else if(b.dataset.rm!=null){readTour();edit.breaks.splice(+b.dataset.rm,1);drawTour()}
+  else if(b.id==='tCan'){$('#sheet').hidden=true}
+  else if(b.id==='tDel'){if(!delArm){delArm=true;readTour();drawTour();return}S.tours=S.tours.filter(x=>x.id!==edit.id);save('tours');$('#sheet').hidden=true;render();toast('Tour gelöscht')}
+  else if(b.id==='tSave'){readTour();if(!edit.nr||!edit.start||!edit.end){toast('Tour-Nr., Beginn und Ende angeben');return}
+    edit.breaks=edit.breaks.filter(x=>x.f&&x.t).sort((a,c)=>((toMin(a.f)-toMin(edit.start)+1440)%1440)-((toMin(c.f)-toMin(edit.start)+1440)%1440));
+    const i=S.tours.findIndex(x=>x.id===edit.id);i<0?S.tours.push(edit):S.tours[i]=edit;save('tours');$('#sheet').hidden=true;render();toast('Tour '+edit.nr+' gespeichert')}
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
+const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- Regeln ---------- */
+function renderRules(){
+  $('#sets').innerHTML=SETS.map(([k,l])=>`<label>${l}<input class="in" type="number" inputmode="decimal" step="any" data-s="${k}" value="${esc(S.set[k])}"></label>`).join('');
+  $$('[data-c]').forEach(i=>i.value=S.set[i.dataset.c]);$('#auBreaks').checked=!!S.set.auBreaks;
+  $$('#v-rules [data-s],#v-rules [data-c],#auBreaks').forEach(i=>i.disabled=!isAdmin);$('#period').disabled=!isAdmin;
+  const s=S.set;
+  $('#ruleList').innerHTML=[
+   ['AZG Art. 6',`Dienstschicht max. ${s.maxShift} h; über ${s.avgShift} h nur einmal zwischen zwei Ruhetagen; Ø 28 Tage max. ${s.avgShift} h`],
+   ['AZG Art. 4 Abs. 3',`Arbeitszeit pro Dienstschicht max. ${s.maxWork} h; Ø von 7 aufeinanderfolgenden Arbeitstagen max. ${s.avgWork7} h`],
+   ['AZG Art. 7',`Pause mind. ${s.pauseMin} Min. etwa in der Mitte der Arbeitszeit; bis 9 h Dienstschicht durch Arbeitsunterbrechung (${s.auMin}–${s.pauseMin-1} Min., zählt als Arbeitszeit) ersetzbar; über 9 h Pause nötig, nicht in den ersten 2 h und letzten 3 h`],
+   ['AZGV Art. 16',`Höchstens ${s.maxCont} h ununterbrochen (einmal zwischen zwei Ruhetagen +${s.contTol} Min.); max. ${s.maxPauses} Pausen; Pause unter 60 Min. nur nach Anhörung/Vereinbarung`],
+   ['AZG Art. 8',`Ruheschicht mind. ${s.restAvg} h (Ø 28 Tage); einmal zwischen zwei Ruhetagen bis ${s.restMin} h; ausnahmsweise bis ${s.restEx} h mit Kompensation (AZGV Art. 18)`],
+   ['AZG Art. 9',`Nachtdienst = Dienst ganz oder teilweise zwischen 0 und 4 Uhr: max. ${s.nightRow} in Folge, max. ${s.night28} in 28 Tagen`],
+   ['AZG Art. 10',`Ruhetag 24 h, davor Ruhezeit mind. ${s.restFree} h (Dienstende bis Dienstbeginn ≥ freie Tage × 24 h + ${s.restFree} h)`],
+   ['AZGV Art. 19/20',`Mind. ${s.monthRuhe} Ruhetage pro Monat inkl. 1 Sonntag/Feiertag; nach einem Ruhetag höchstens ${s.maxGap} Tage ohne Ruhetag; Jahr: 63 Ruhetage, davon 20 Sonntage`]
+  ].map(([a,t])=>`<li class="i">${esc(t)}<small>${a}</small></li>`).join('');
+  $('#store').textContent=(user?'Angemeldet als '+user.email+(isAdmin?' (Admin). ':'. '):'')+'Dein Dienstplan ist nur für dich sichtbar. Tourenkatalog und Grenzwerte sind gemeinsam'+(isAdmin?' und werden von dir gepflegt.':' und werden vom Admin gepflegt.');
+}
+let setT;
+$('#v-rules').addEventListener('input',e=>{
+  const i=e.target;if(i.dataset.s){const v=parseFloat(i.value);if(isNaN(v))return;S.set[i.dataset.s]=v}else if(i.dataset.c)S.set[i.dataset.c]=i.value;else if(i.id==='auBreaks')S.set.auBreaks=i.checked;else return;
+  clearTimeout(setT);setT=setTimeout(()=>{save('settings');render()},600);
+});
+$('#resetSet').onclick=()=>{S.set={...DEF};save('settings');renderRules();render();toast('Standardwerte gesetzt')};
+let clrArm=false;
+$('#clrPlan').onclick=e=>{if(!clrArm){clrArm=true;e.target.textContent='Wirklich leeren?';return}clrArm=false;e.target.textContent='Dienstplan leeren';S.events=[];S.holidays=[];S.file='';save('plan');render();toast('Dienstplan geleert')};
+$('#bkOut').onclick=async()=>{const t=JSON.stringify({v:1,tours:S.tours,set:S.set,period:S.period,events:S.events,holidays:S.holidays});const a=$('#bkTxt');a.hidden=false;a.value=t;$('#bkGo').hidden=true;try{await navigator.clipboard.writeText(t);toast('Sicherung kopiert – z. B. in Notizen einfügen')}catch{a.select();toast('Text markiert – bitte kopieren')}};
+$('#bkIn').onclick=()=>{const a=$('#bkTxt');a.hidden=false;a.value='';a.placeholder='Sicherung hier einfügen';$('#bkGo').hidden=false;a.focus()};
+$('#bkGo').onclick=()=>{try{const o=JSON.parse($('#bkTxt').value);if(!Array.isArray(o.tours)&&!Array.isArray(o.events))throw 0;o.tours=o.tours||[];if(isAdmin){S.tours=o.tours.map(t=>({...t,id:t.id||newId()}));if(o.set)S.set={...DEF,...o.set};if(o.period)S.period=String(o.period);save('tours');save('settings')}if(Array.isArray(o.events)){S.events=o.events;S.holidays=Array.isArray(o.holidays)?o.holidays:S.holidays;save('plan')}renderRules();render();$('#bkGo').hidden=true;$('#bkTxt').hidden=true;toast('Sicherung übernommen')}catch{toast('Das ist keine gültige Sicherung')}};
+
+/* ---------- Speicher (Firebase) ---------- */
+const CFG=window.AZG_CONFIG||{},ADMIN=String(CFG.adminEmail||'').trim().toLowerCase(),FBV='13.2.0';
+let FB=null,fs=null,auth=null,user=null,isAdmin=false,unsubs=[];
+const DOCS={tours:()=>({list:S.tours,period:S.period}),settings:()=>({v:2,set:S.set}),plan:()=>({events:S.events,holidays:S.holidays,file:S.file,imported:S.imported})};
+const dpath=k=>k==='plan'?['users',user.uid,'data','plan']:['shared',k];
+function apply(k,o){if(!o)return;if(k==='tours'){S.tours=Array.isArray(o.list)?o.list:[];S.period=String(o.period||'')}if(k==='settings')S.set={...DEF,...(o.set||{})};if(k==='plan'){S.events=Array.isArray(o.events)?o.events:[];S.holidays=Array.isArray(o.holidays)?o.holidays:[];S.file=o.file||'';S.imported=o.imported||''}}
+const chain={},dirty={};
+function save(k){
+  if(!fs||!user||(k!=='plan'&&!isAdmin))return;dirty[k]=true;const u=user;
+  chain[k]=(chain[k]||Promise.resolve()).then(async()=>{if(!dirty[k]||u!==user)return;dirty[k]=false;try{await FB.setDoc(FB.doc(fs,...dpath(k)),JSON.parse(JSON.stringify(DOCS[k]())))}catch(e){toast('Speichern fehlgeschlagen ('+(e&&e.code||'Fehler')+')')}});
+}
+function gate(mode,info){
+  const g=$('#gate'),B=$('#gbox');document.body.classList.remove('adm');
+  if(!mode){g.hidden=true;return}g.hidden=false;
+  const H={
+    setup:`<h2>AZG-Check</h2><p>Die App ist noch nicht eingerichtet: In <b>config.js</b> fehlen die Firebase-Angaben und die Admin-E-Mail.</p>`,
+    login:`<h2>AZG-Check</h2><p>Anmelden mit deiner E-Mail-Adresse.</p><input class="in" id="gMail" type="email" autocomplete="username" placeholder="E-Mail" value="${esc(info||'')}"><input class="in" id="gPw" type="password" autocomplete="current-password" placeholder="Passwort (mind. 8 Zeichen)"><div class="err" id="gErr"></div><button class="btn pri" id="gIn">Anmelden</button><button class="btn" id="gNew">Erstes Mal: Konto aktivieren</button><button class="btn" id="gRes" style="border:0;background:none;color:var(--mut)">Passwort vergessen</button>`,
+    verify:`<h2>E-Mail bestätigen</h2><p>Wir haben einen Link an <b>${esc(info)}</b> geschickt. Öffne ihn (auch im Spam-Ordner nachsehen) und tippe dann unten.</p><div class="err" id="gErr"></div><button class="btn pri" id="gChk">Ich habe bestätigt</button><button class="btn" id="gSend">Link erneut senden</button><button class="btn" id="gOut">Abmelden</button>`,
+    denied:`<h2>Kein Zugang</h2><p><b>${esc(info)}</b> ist nicht freigeschaltet. Bitte den Admin bitten, dich einzuladen.</p><button class="btn" id="gChk2">Erneut prüfen</button><button class="btn" id="gOut">Abmelden</button>`,
+    fail:`<h2>Keine Verbindung</h2><p>Firebase konnte nicht geladen werden. Internetverbindung prüfen und neu laden.</p>`
+  };B.innerHTML=H[mode];
+}
+const AERR={'auth/invalid-credential':'E-Mail oder Passwort falsch','auth/wrong-password':'E-Mail oder Passwort falsch','auth/user-not-found':'E-Mail oder Passwort falsch','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte anmelden','auth/weak-password':'Passwort zu kurz (mind. 8 Zeichen)','auth/invalid-email':'Ungültige E-Mail-Adresse','auth/too-many-requests':'Zu viele Versuche – bitte später nochmals','auth/network-request-failed':'Keine Internetverbindung'};
+const aerr=e=>AERR[e&&e.code]||('Fehler: '+(e&&e.code||e));
+$('#gate').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!FB)return;const er=t=>{const x=$('#gErr');if(x)x.textContent=t};
+  const mail=()=>($('#gMail')?.value||'').trim(),pw=()=>$('#gPw')?.value||'';
+  try{
+    if(b.id==='gIn'){er('');await FB.signInWithEmailAndPassword(auth,mail(),pw())}
+    else if(b.id==='gNew'){er('');if(pw().length<8)return er('Passwort mit mind. 8 Zeichen wählen');const c=await FB.createUserWithEmailAndPassword(auth,mail(),pw());await FB.sendEmailVerification(c.user)}
+    else if(b.id==='gRes'){if(!mail())return er('Zuerst E-Mail eingeben');await FB.sendPasswordResetEmail(auth,mail());er('');toast('Link zum Zurücksetzen gesendet')}
+    else if(b.id==='gSend'){await FB.sendEmailVerification(auth.currentUser);toast('Link gesendet')}
+    else if(b.id==='gChk'||b.id==='gChk2'){await auth.currentUser.reload();await auth.currentUser.getIdToken(true);enter(auth.currentUser)}
+    else if(b.id==='gOut'){await FB.signOut(auth)}
+  }catch(x){er(aerr(x))}
+});
+function resetState(){unsubs.forEach(f=>f());unsubs=[];user=null;isAdmin=false;S={tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};open.clear()}
+async function enter(u){
+  resetState();
+  if(!u){gate('login');render();return}
+  if(!u.emailVerified){gate('verify',u.email);return}
+  const em=String(u.email||'').toLowerCase();
+  if(em!==ADMIN){try{const m=await FB.getDoc(FB.doc(fs,'members',em));if(!m.exists()){gate('denied',em);return}}catch{gate('denied',em);return}}
+  user=u;isAdmin=em===ADMIN;gate(null);document.body.classList.toggle('adm',isAdmin);
+  for(const k of Object.keys(DOCS))unsubs.push(FB.onSnapshot(FB.doc(fs,...dpath(k)),sn=>{if(sn.metadata.hasPendingWrites)return;if(sn.exists())apply(k,sn.data());render();renderRules()},()=>toast('Daten nicht erreichbar')));
+  if(isAdmin)unsubs.push(FB.onSnapshot(FB.collection(fs,'members'),q=>{members=q.docs.map(d=>({email:d.id,...d.data()}));renderUsers()},()=>{}));
+  render();renderRules();
+}
+let members=[],uDel=null;
+function renderUsers(){
+  $('#ulist').innerHTML=members.length?members.sort((a,b)=>a.email<b.email?-1:1).map(m=>`<div class="tour"><div><b>${esc(m.name||m.email)}</b><div class="loc">${esc(m.email)}</div></div><button class="btn sm red" data-udel="${esc(m.email)}">${uDel===m.email?'Wirklich entfernen?':'Entfernen'}</button></div>`).join(''):'<div class="empty"><b>Noch niemand eingeladen</b>Trage oben die E-Mail-Adresse ein.</div>';
+}
+$('#uAdd').onclick=async()=>{const em=$('#uMail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Gültige E-Mail eingeben');try{await FB.setDoc(FB.doc(fs,'members',em),{name:$('#uName').value.trim(),added:new Date().toISOString()});$('#uMail').value='';$('#uName').value='';toast(em+' eingeladen')}catch(e){toast('Fehler ('+(e.code||'')+')')}};
+$('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-udel]');if(!b)return;const em=b.dataset.udel;if(uDel!==em){uDel=em;renderUsers();return}uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
+$('#logout').onclick=()=>FB&&FB.signOut(auth);
+async function boot(){
+  const c=CFG.firebase||{};if(!c.apiKey||!c.projectId||!ADMIN||String(c.apiKey).includes('HIER')){gate('setup');return}
+  try{
+    const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
+    const [a,au,f]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    FB={...au,...f};const app=a.initializeApp(c);auth=au.getAuth(app);au.useDeviceLanguage(auth);
+    try{fs=f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})})}catch{fs=f.getFirestore(app)}
+    au.onAuthStateChanged(auth,u=>enter(u));
+  }catch(e){gate('fail')}
+}
+
+/* ---------- Ereignisse ---------- */
+let tT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,2600)}
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{importICS(await f.text(),f.name)}catch{toast('Datei konnte nicht gelesen werden')}e.target.value=''});
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-current',x===b));$$('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v);if(b.dataset.v==='rules')renderRules();if(b.dataset.v==='users')renderUsers();scrollTo(0,0)});
+$$('.chip').forEach(c=>c.onclick=()=>{filter=c.dataset.f;$$('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));render()});
+$('#days').addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tour]');
+  if(tb){const nr=tb.dataset.tour,ex=R.sh.find(s=>s.d===tb.dataset.d&&s.code===nr);
+    if(ex&&ex.tour)openTour(ex.tour);else{const w=new Date(tb.dataset.d+'T00:00:00Z').getUTCDay();openTour({id:newId(),nr,valid:S.tours.some(t=>norm(t.nr)===norm(nr))?(w===0?'su':w===6?'sa':'wd'):'all',start:tb.dataset.st,end:tb.dataset.en,breaks:[{f:'',t:''}],note:''})}return}
+  const r=e.target.closest('[data-day]');if(!r)return;const d=r.dataset.day;open.has(d)?open.delete(d):open.add(d);render();
+});
+$('#tours').addEventListener('click',e=>{if(e.target.id==='preGo'){const add=PRESET.filter(p=>!S.tours.some(t=>t.src===p.src&&t.nr===p.nr)).map(p=>({...JSON.parse(JSON.stringify(p)),id:newId()}));S.tours.push(...add);save('tours');render();toast(add.length+' Touren übernommen');return}const b=e.target.closest('[data-edit]');if(b){const t=S.tours.find(x=>x.id===b.dataset.edit);if(t)openTour(t)}});
+$('#newTour').onclick=()=>openTour({id:newId(),nr:'',valid:'all',start:'',end:'',breaks:[{f:'',t:''}],note:''});
+let pT;$('#period').addEventListener('input',e=>{S.period=e.target.value;clearTimeout(pT);pT=setTimeout(()=>{save('settings');$('#sub').textContent=(S.period||'Dienstplan importieren und prüfen')+(S.file?' · '+S.file:'')},600)});
+
+render();
+
+boot();
+}
+</script>
+</body>
+</html>
