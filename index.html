@@ -145,6 +145,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   <p class="note" id="store"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn sm" id="bkOut">Sicherung kopieren</button>
+    <label class="btn sm" for="bkFile" style="display:inline-flex;align-items:center">Datei laden (.json)</label><input id="bkFile" type="file" accept=".json,application/json,text/plain" hidden>
     <button class="btn sm" id="bkIn">Sicherung einfügen</button>
     <button class="btn sm red" id="clrPlan">Dienstplan leeren</button>
     <button class="btn sm" id="logout">Abmelden</button>
@@ -486,7 +487,9 @@ let clrArm=false;
 $('#clrPlan').onclick=e=>{if(!clrArm){clrArm=true;e.target.textContent='Wirklich leeren?';return}clrArm=false;e.target.textContent='Dienstplan leeren';S.events=[];S.holidays=[];S.file='';save('plan');render();toast('Dienstplan geleert')};
 $('#bkOut').onclick=async()=>{const t=JSON.stringify({v:1,tours:S.tours,set:S.set,period:S.period,events:S.events,holidays:S.holidays});const a=$('#bkTxt');a.hidden=false;a.value=t;$('#bkGo').hidden=true;try{await navigator.clipboard.writeText(t);toast('Sicherung kopiert – z. B. in Notizen einfügen')}catch{a.select();toast('Text markiert – bitte kopieren')}};
 $('#bkIn').onclick=()=>{const a=$('#bkTxt');a.hidden=false;a.value='';a.placeholder='Sicherung hier einfügen';$('#bkGo').hidden=false;a.focus()};
-$('#bkGo').onclick=()=>{try{const o=JSON.parse($('#bkTxt').value);if(!Array.isArray(o.tours)&&!Array.isArray(o.events))throw 0;o.tours=o.tours||[];if(isAdmin){S.tours=o.tours.map(t=>({...t,id:t.id||newId()}));if(o.set)S.set={...DEF,...o.set};if(o.period)S.period=String(o.period);save('tours');save('settings')}if(Array.isArray(o.events)){S.events=o.events;S.holidays=Array.isArray(o.holidays)?o.holidays:S.holidays;save('plan')}renderRules();render();$('#bkGo').hidden=true;$('#bkTxt').hidden=true;toast('Sicherung übernommen')}catch{toast('Das ist keine gültige Sicherung')}};
+function loadBackup(txt){try{const o=JSON.parse(txt);if(!Array.isArray(o.tours)&&!Array.isArray(o.events))throw 0;o.tours=o.tours||[];if(isAdmin){S.tours=o.tours.map(t=>({...t,id:t.id||newId()}));if(o.set)S.set={...DEF,...o.set};if(o.period)S.period=String(o.period);save('tours');save('settings')}if(Array.isArray(o.events)){S.events=o.events;S.holidays=Array.isArray(o.holidays)?o.holidays:S.holidays;save('plan')}renderRules();render();$('#bkGo').hidden=true;$('#bkTxt').hidden=true;toast(isAdmin&&o.tours.length?o.tours.length+' Touren übernommen':'Sicherung übernommen')}catch{toast('Das ist keine gültige Sicherung')}}
+$('#bkGo').onclick=()=>loadBackup($('#bkTxt').value);
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)loadBackup(await f.text());e.target.value=''});
 
 /* ---------- Speicher (Firebase) ---------- */
 const CFG=window.AZG_CONFIG||{},ADMIN=String(CFG.adminEmail||'').trim().toLowerCase(),FBV='13.2.0';
