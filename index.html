@@ -156,7 +156,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
 </section>
 <section class="view" id="v-users" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Benutzer</h2>
-  <p class="note">Nur eingetragene E-Mail-Adressen erhalten Zugang. Die Person öffnet danach die App und tippt auf «Erstes Mal: Konto aktivieren».</p>
+  <p class="note">Nur eingetragene E-Mail-Adressen erhalten Zugang. Die App verschickt selbst keine E-Mail: Tippe nach dem Einladen auf «Einladung senden» und schick den Text per WhatsApp, SMS oder Mail.</p>
   <div class="g2"><label>E-Mail<input class="in" id="uMail" type="email" autocomplete="off"></label><label>Name<input class="in" id="uName" autocomplete="off"></label></div>
   <button class="btn pri" id="uAdd">Einladen</button>
   <div id="ulist" style="margin-top:16px"></div>
@@ -541,10 +541,12 @@ async function enter(u){
 }
 let members=[],uDel=null;
 function renderUsers(){
-  $('#ulist').innerHTML=members.length?members.sort((a,b)=>a.email<b.email?-1:1).map(m=>`<div class="tour"><div><b>${esc(m.name||m.email)}</b><div class="loc">${esc(m.email)}</div></div><button class="btn sm red" data-udel="${esc(m.email)}">${uDel===m.email?'Wirklich entfernen?':'Entfernen'}</button></div>`).join(''):'<div class="empty"><b>Noch niemand eingeladen</b>Trage oben die E-Mail-Adresse ein.</div>';
+  $('#ulist').innerHTML=members.length?members.sort((a,b)=>a.email<b.email?-1:1).map(m=>`<div class="tour"><div><b>${esc(m.name||m.email)}</b><div class="loc">${esc(m.email)}</div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-ushare="${esc(m.email)}">Einladung senden</button><button class="btn sm red" data-udel="${esc(m.email)}">${uDel===m.email?'Wirklich entfernen?':'Entfernen'}</button></span></div>`).join(''):'<div class="empty"><b>Noch niemand eingeladen</b>Trage oben die E-Mail-Adresse ein.</div>';
 }
 $('#uAdd').onclick=async()=>{const em=$('#uMail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Gültige E-Mail eingeben');try{await FB.setDoc(FB.doc(fs,'members',em),{name:$('#uName').value.trim(),added:new Date().toISOString()});$('#uMail').value='';$('#uName').value='';toast(em+' eingeladen')}catch(e){toast('Fehler ('+(e.code||'')+')')}};
-$('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-udel]');if(!b)return;const em=b.dataset.udel;if(uDel!==em){uDel=em;renderUsers();return}uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
+const inviteText=m=>`Hallo${m.name?' '+m.name:''}\n\nDu bist für die App «AZG-Check» freigeschaltet. So gehts:\n1. Öffne ${location.origin+location.pathname}\n2. Tippe auf «Erstes Mal: Konto aktivieren»\n3. Gib diese E-Mail-Adresse ein: ${m.email}\n   und wähle ein Passwort (mind. 8 Zeichen)\n4. Bestätige den Link in der E-Mail von Firebase (auch im Spam-Ordner nachsehen) und tippe in der App auf «Ich habe bestätigt»\n5. Im Tab «Dienstplan» deinen RailOpt-Export (.ics) importieren\n\nTipp: In Safari über Teilen → «Zum Home-Bildschirm» als App ablegen.`;
+$('#ulist').addEventListener('click',async e=>{const sh=e.target.closest('[data-ushare]');if(sh){const m=members.find(x=>x.email===sh.dataset.ushare);if(!m)return;const t=inviteText(m);try{if(navigator.share){await navigator.share({title:'Einladung AZG-Check',text:t});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('Einladungstext kopiert')}catch{toast('Teilen nicht möglich')}return}
+  const b=e.target.closest('[data-udel]');if(!b)return;const em=b.dataset.udel;if(uDel!==em){uDel=em;renderUsers();return}uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
 $('#logout').onclick=()=>FB&&FB.signOut(auth);
 async function boot(){
   const c=CFG.firebase||{};if(!c.apiKey||!c.projectId||!ADMIN||String(c.apiKey).includes('HIER')){gate('setup');return}
