@@ -163,7 +163,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   </div>
   <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
   <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
-  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:15 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:25 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
@@ -265,6 +265,8 @@ const WDL=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const daysLab=ds=>{const a=[...new Set(ds||[])].sort((x,y)=>((x+6)%7)-((y+6)%7));return a.join()==='1,2,3,4,5'?'Mo–Fr':a.map(d=>WDL[d]).join(', ')||'keine Tage'};
 const validLab=t=>t.valid==='days'?daysLab(t.days):({all:'alle Tage',wd:'Mo–Fr',sa:'Samstag',su:'So/Feiertag'})[t.valid]||'alle Tage';
 const isRes=c=>String(S.set.resCodes||'').toUpperCase().split(/[,;\s]+/).filter(Boolean).some(p=>norm(c).startsWith(p));
+const dw=d=>{const x=new Date(d+'T00:00:00Z');return WDL[x.getUTCDay()]+' '+x.getUTCDate()+'.'+(x.getUTCMonth()+1)+'.'};
+const after=c=>c.prev?` nach Dienst ${c.prev.code} vom ${dw(c.prev.d)} (Ende ${hm(c.prev.e)}) bis ${dw(c.d)} ${hm(c.s)}`:'';
 const inPer=(p,d)=>(!p.from||d>=p.from)&&(!p.to||d<=p.to);
 function periodFor(d){return S.periods.filter(p=>inPer(p,d)).sort((a,b)=>(b.from||'')<(a.from||'')?-1:1)[0]||null}
 const perName=id=>(S.periods.find(p=>p.id===id)||{}).name||'Ohne Periode';
@@ -368,11 +370,11 @@ function analyze(){
   const dayMap=new Map(list.map(x=>[x.d,x])),regRest=[];
   for(let i=1;i<sh.length;i++){
     const p=sh[i-1],c=sh[i],gap=c.s-p.e,I=(l,a,t)=>c.iss.push([l,a,t]);
-    c.rest=gap;
+    c.rest=gap;c.prev=p;
     if(gap<0){I('e','Überschneidung','Dienst überschneidet sich mit dem vorherigen');continue}
     let n=0,abs=false;for(let k=dIdx(p.d)+1;k<dIdx(c.d);k++){const x=dayMap.get(dStr(k));if(x&&(x.ruhe||x.ausgl))n++;if(x&&x.abs)abs=true}
     c.restFree=n;
-    if(n){const req=n*1440+st.restFree*H;if(gap<req)I('e','AZG Art. 10',`Zwischen Dienstende (${hm(p.e)}) und Dienstbeginn liegen ${dur(gap)} h – für ${n} freie(n) Tag(e) mit Ruhezeit sind mind. ${dur(req)} h nötig`);continue}
+    if(n){const req=n*1440+st.restFree*H;if(gap<req)I('e','AZG Art. 10',`Zwischen Dienst ${p.code} vom ${dw(p.d)} (Ende ${hm(p.e)}) und Dienstbeginn ${dw(c.d)} ${hm(c.s)} liegen ${dur(gap)} h – für ${n} freie(n) Tag(e) mit Ruhezeit sind mind. ${dur(req)} h nötig`);continue}
     if(abs||gap>=36*H)continue;
     regRest.push(c);
   }
@@ -380,15 +382,17 @@ function analyze(){
   const slot={};
   regRest.forEach((c,i)=>{
     const g=c.rest,I=(l,a,t)=>c.iss.push([l,a,t]);if(g>=st.restAvg*H)return;
-    const b=slot[c.blk]||(slot[c.blk]={ord:false,ex:false});
+    const b=slot[c.blk]||(slot[c.blk]={ord:null,ex:null});
     const nx=regRest.slice(i,i+4),comp=nx.length===4?nx.reduce((a,x)=>a+x.rest,0)/4:null;
-    const compTxt=comp==null?'Kompensation (Ø mit den nächsten 3 Ruheschichten ≥ '+st.restAvg+' h) noch nicht prüfbar':comp>=st.restAvg*H?`kompensiert (Ø mit den nächsten 3 Ruheschichten ${dur(comp)} h)`:'';
-    if(g<st.restEx*H){I('e','AZG Art. 8 / AZGV Art. 18',`Ruheschicht ${dur(g)} h – auch ausnahmsweise mind. ${st.restEx} h`);return}
-    if(g>=st.restMin*H&&!b.ord){b.ord=true;I('i','AZG Art. 8',`Ruheschicht ${dur(g)} h – ordentliche Verkürzung auf mind. ${st.restMin} h (einmal zwischen zwei Ruhetagen zulässig)`);return}
-    if(!b.ex){b.ex=true;
-      if(comp!=null&&comp<st.restAvg*H){I('e','AZGV Art. 18 Abs. 6',`Ruheschicht ${dur(g)} h – ausserordentliche Verkürzung nicht kompensiert: Ø mit den nächsten 3 Ruheschichten nur ${dur(comp)} h (mind. ${st.restAvg} h)`);return}
-      I('w','AZG Art. 8 / AZGV Art. 18',`Ruheschicht ${dur(g)} h – zulässig als ausserordentliche Verkürzung (einmal zwischen zwei Ruhetagen, z. B. Dienstwechsel, nach Vereinbarung); ${compTxt}`);return}
-    I('e','AZG Art. 8',`Ruheschicht ${dur(g)} h – zwischen diesen zwei Ruhetagen wurden ordentliche und ausserordentliche Verkürzung bereits genutzt`);
+    const nxTxt=nx.slice(1).map(x=>dw(x.d)+' '+dur(x.rest)+' h').join(', ');
+    const compTxt=comp==null?'Kompensation (Ø mit den nächsten 3 Ruheschichten ≥ '+st.restAvg+' h) noch nicht prüfbar':comp>=st.restAvg*H?`kompensiert (Ø mit ${nxTxt}: ${dur(comp)} h)`:'';
+    const R=`Ruheschicht ${dur(g)} h${after(c)}`;
+    if(g<st.restEx*H){I('e','AZG Art. 8 / AZGV Art. 18',`${R} – auch ausnahmsweise mind. ${st.restEx} h`);return}
+    if(g>=st.restMin*H&&!b.ord){b.ord=c;I('i','AZG Art. 8',`${R} – ordentliche Verkürzung auf mind. ${st.restMin} h (einmal zwischen zwei Ruhetagen zulässig)`);return}
+    if(!b.ex){b.ex=c;
+      if(comp!=null&&comp<st.restAvg*H){I('e','AZGV Art. 18 Abs. 6',`${R} – ausserordentliche Verkürzung nicht kompensiert: Ø mit ${nxTxt} nur ${dur(comp)} h (mind. ${st.restAvg} h)`);return}
+      I('w','AZG Art. 8 / AZGV Art. 18',`${R} – zulässig als ausserordentliche Verkürzung (einmal zwischen zwei Ruhetagen, z. B. Dienstwechsel, nach Vereinbarung)${b.ord?'; ordentliche Verkürzung bereits am '+dw(b.ord.d)+' ('+dur(b.ord.rest)+' h)':''}; ${compTxt}`);return}
+    I('e','AZG Art. 8',`${R} – zwischen diesen zwei Ruhetagen bereits genutzt: ordentliche Verkürzung am ${dw(b.ord.d)} (${dur(b.ord.rest)} h) und ausserordentliche am ${dw(b.ex.d)} (${dur(b.ex.rest)} h)`);
   });
 
   sh.forEach((c,i)=>{
@@ -397,7 +401,7 @@ function analyze(){
     const aD=win.reduce((a,x)=>a+x.D,0)/win.length;
     if(aD>st.avgShift*H)c.iss.push([lvl,'AZG Art. 6',`Ø Dienstschicht über 28 Tage ${dur(aD)} h – max. ${st.avgShift} h${suf}`]);
     const rw=regRest.filter(x=>{const k=dIdx(x.d);return k<=di&&k>di-28});
-    if(rw.length>=3){const aR=rw.reduce((a,x)=>a+x.rest,0)/rw.length;if(aR<st.restAvg*H)c.iss.push([lvl,'AZG Art. 8',`Ø Ruheschicht über 28 Tage ${dur(aR)} h – mind. ${st.restAvg} h${suf}`])}
+    if(rw.length>=3){const aR=rw.reduce((a,x)=>a+x.rest,0)/rw.length;if(aR<st.restAvg*H)c.iss.push([lvl,'AZG Art. 8',`Ø Ruheschicht über 28 Tage (${dw(dStr(Math.max(di-27,i0)))}–${dw(c.d)}) ${dur(aR)} h – mind. ${st.restAvg} h; kürzeste: ${[...rw].sort((a,b)=>a.rest-b.rest).slice(0,3).map(x=>dw(x.d)+' '+dur(x.rest)+' h').join(', ')}${suf}`])}
     if(i>=6){const w7=sh.slice(i-6,i+1);if(w7.every(x=>x.W!=null)){const a=w7.reduce((s,x)=>s+x.W,0)/7;if(a>st.avgWork7*H)c.iss.push(['e','AZG Art. 4 Abs. 3',`Ø Arbeitszeit der letzten 7 Arbeitstage ${dur(a)} h – max. ${st.avgWork7} h`])}}
     if(c.night){let r=0;for(let k=i;k>=0&&sh[k].night;k--)r++;if(r>st.nightRow)c.iss.push(['e','AZG Art. 9',`${r}. Nachtdienst in Folge – max. ${st.nightRow}`]);
       const n28=win.filter(x=>x.night).length;if(n28>st.night28)c.iss.push(['e','AZG Art. 9',`${n28} Nachtdienste in 28 Tagen – max. ${st.night28}`])}
