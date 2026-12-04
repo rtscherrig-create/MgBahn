@@ -155,6 +155,14 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   <button class="btn sm pri" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
   <p class="note" style="margin-top:20px">Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
+<section class="view" id="v-export" hidden>
+  <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
+  <p class="note">PDF im Querformat mit allen Diensten im Zeitraum: Zeiten, Dienstschicht, Arbeitszeit, Pausen, Arbeitsunterbrechungen, Ruheschicht, Status und Hinweise. Freie Tage werden nicht exportiert.</p>
+  <div class="g2"><label>Von<input class="in" type="date" id="exFrom"></label><label>Bis<input class="in" type="date" id="exTo"></label></div>
+  <p class="note" id="exInfo"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="exPdf" disabled>PDF wird vorbereitet …</button><button class="btn" id="exPrint">Druckansicht</button></div>
+  <p class="note" id="exOut" style="margin-top:12px"></p>
+</section>
 <section class="view" id="v-users" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Benutzer</h2>
   <p class="note">Nur eingetragene E-Mail-Adressen erhalten Zugang. Die App verschickt selbst keine E-Mail: Tippe nach dem Einladen auf «Einladung senden» und schick den Text per WhatsApp, SMS oder Mail.</p>
@@ -173,11 +181,18 @@ nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--re
 </style>
 <nav>
   <button data-v="plan" aria-current="true">Dienstplan</button>
-  <button data-v="tours" aria-current="false">Touren</button>
-  <button data-v="rules" aria-current="false">Regeln</button>
+  <button data-v="tours" aria-current="false" class="adm-only">Touren</button>
+  <button data-v="rules" aria-current="false" class="adm-only">Regeln</button>
   <button data-v="users" aria-current="false" class="adm-only">Benutzer</button>
+  <button data-v="export" aria-current="false">Export</button>
 </nav>
 <div id="gate"><div class="box" id="gbox"><h2>AZG-Check</h2><p>Wird geladen …</p></div></div>
+<style>
+#printArea{display:none}
+@media print{@page{size:A4 landscape;margin:10mm}body{padding:0!important;background:#fff!important;color:#000!important}body>*:not(#printArea){display:none!important}#printArea{display:block;font:9px/1.3 Barlow,Arial,sans-serif}
+#printArea h1{font:700 16px/1.2 Barlow,Arial,sans-serif;margin:0 0 2px}#printArea table{width:100%;border-collapse:collapse}#printArea th,#printArea td{border:1px solid #999;padding:2px 3px;vertical-align:top;text-align:left}#printArea th{background:#eee}#printArea tr{break-inside:avoid}#printArea .e{background:#ffd6d9}#printArea .w{background:#fff1c2}#printArea .o{background:#d8f2e3}}
+</style>
+<div id="printArea"></div>
 <div class="sheet" id="sheet" hidden><div class="pane" id="pane"></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -540,7 +555,7 @@ async function enter(u){
   if(em!==ADMIN){let ok=false,code='';for(let i=0;i<2&&!ok;i++){try{const m=await FB.getDoc(FB.doc(fs,'members',em));if(!m.exists()){gate('denied',em);return}ok=true}catch(x){code=x&&x.code||'Fehler';try{await u.getIdToken(true)}catch{}}}
     if(!ok){gate('denied',em,code);return}}
   if(Date.now()-lastAct()>IDLE){idleMsg=true;await FB.signOut(auth);return}
-  user=u;isAdmin=em===ADMIN;gate(null);$('#hdrOut').hidden=false;lastW=0;touch();document.body.classList.toggle('adm',isAdmin);
+  user=u;isAdmin=em===ADMIN;gate(null);$('#hdrOut').hidden=false;lastW=0;touch();document.body.classList.toggle('adm',isAdmin);if(!isAdmin)$('nav button[data-v=plan]').click();
   for(const k of Object.keys(DOCS))unsubs.push(FB.onSnapshot(FB.doc(fs,...dpath(k)),sn=>{if(sn.metadata.hasPendingWrites)return;if(sn.exists())apply(k,sn.data());render();renderRules()},()=>toast('Daten nicht erreichbar')));
   if(isAdmin)unsubs.push(FB.onSnapshot(FB.collection(fs,'members'),q=>{members=q.docs.map(d=>({email:d.id,...d.data()}));renderUsers()},()=>{}));
   render();renderRules();
@@ -554,6 +569,55 @@ const inviteText=m=>`Hallo${m.name?' '+m.name:''}\n\nDu bist für die App «AZG-
 $('#ulist').addEventListener('click',async e=>{const sh=e.target.closest('[data-ushare]');if(sh){const m=members.find(x=>x.email===sh.dataset.ushare);if(!m)return;const t=inviteText(m);try{if(navigator.share){await navigator.share({title:'Einladung AZG-Check',text:t});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('Einladungstext kopiert')}catch{toast('Teilen nicht möglich')}return}
   const b=e.target.closest('[data-udel]');if(!b)return;const em=b.dataset.udel;if(uDel!==em){uDel=em;renderUsers();return}uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
 $('#logout').onclick=()=>FB&&FB.signOut(auth);
+/* ---------- Export ---------- */
+const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',JSAT='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+let libP=null;
+const loadJs=u=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)});
+function loadLib(){if(!libP)libP=loadJs(JSPDF).then(()=>loadJs(JSAT));return libP}
+const ST={e:'Verstoss',w:'Prüfen',o:'OK'};
+function exportRows(){
+  if(!R)return[];const f=$('#exFrom').value,t=$('#exTo').value;
+  const rows=[];
+  for(const x of R.list){if(!x.shifts.length||(f&&x.d<f)||(t&&x.d>t))continue;const[y,m,d]=x.d.split('-');
+    for(const s of x.shifts){
+      const iss=[...s.iss,...x.iss];const lv=iss.some(i=>i[0]==='e')?'e':iss.some(i=>i[0]==='w')?'w':'o';
+      const br=k=>s.br.filter(b=>b.k===k).map(b=>`${hm(b.f)}–${hm(b.t)} (${b.len}')`).join('\n');
+      const notes=[...iss.map(i=>(i[0]==='e'?'! ':i[0]==='w'?'? ':'')+i[2]+' ['+i[1]+']'),...x.notes.map(n=>'Notiz: '+n),...(x.hol?['Feiertag: '+x.hol]:[])].join('\n');
+      rows.push({lv,c:[`${WD[x.w]} ${d}.${m}.${y.slice(2)}`,s.code,s.loc||'',`${hm(s.s)}–${hm(s.e)}${s.e>=(dIdx(x.d)+1)*1440?' (+1)':''}`,dur(s.D),s.W!=null?dur(s.W):'?',s.tour?br('P')||'–':'?',s.tour?br('AU')||'–':'?',s.cont!=null?dur(s.cont):'?',s.rest!=null?dur(s.rest):'–',s.night?'ja':'',ST[lv],notes]});
+    }}
+  return rows;
+}
+const HEAD=['Datum','Tour','Ort','Zeit','Dienst-\nschicht','Arbeits-\nzeit','Pausen','Arbeits-\nunterbr.','Längster\nBlock','Ruhe-\nschicht','Nacht','Status','Hinweise'];
+const pdfTxt=v=>String(v).replace(/≥/g,'>=').replace(/−/g,'-').replace(/′/g,"'").replace(/⁺¹/g,' (+1)').replace(/[^\x00-\xff–—‘’“”„…‹›€]/g,'');
+function exTitle(rows){const a=rows[0]?.c[0]||'',b=rows.at(-1)?.c[0]||'';return{t:'Dienstplan '+(S.period?S.period+' – ':'')+(user?user.email:''),sub:`${a} bis ${b} · ${rows.length} Dienste · ${rows.filter(r=>r.lv==='e').length} mit Verstoss · ${rows.filter(r=>r.lv==='w').length} zu prüfen · erstellt ${new Date().toLocaleString('de-CH')}`}}
+function exInfo(){const n=exportRows();$('#exInfo').textContent=n.length?n.length+' Dienste im Zeitraum':'Keine Dienste im Zeitraum';}
+function prepExport(){
+  if(R&&!$('#exFrom').value){const d=R.list.filter(x=>x.shifts.length);if(d.length){$('#exFrom').value=d[0].d;$('#exTo').value=d.at(-1).d}}
+  exInfo();$('#exOut').textContent='';
+  loadLib().then(()=>{$('#exPdf').disabled=false;$('#exPdf').textContent='PDF erstellen'}).catch(()=>{libP=null;$('#exPdf').textContent='PDF nicht verfügbar';$('#exOut').textContent='Die PDF-Bibliothek konnte nicht geladen werden. Nutze die Druckansicht und dort «Als PDF sichern».'});
+}
+$('#exFrom').addEventListener('change',exInfo);$('#exTo').addEventListener('change',exInfo);
+$('#exPdf').onclick=async()=>{
+  const rows=exportRows();if(!rows.length)return toast('Keine Dienste im Zeitraum');
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const h=exTitle(rows);
+  doc.setFontSize(14);doc.text(pdfTxt(h.t),10,12);doc.setFontSize(8);doc.setTextColor(90);doc.text(pdfTxt(h.sub),10,17);doc.setTextColor(0);
+  const fill={e:[255,214,217],w:[255,241,194],o:[216,242,227]};
+  doc.autoTable({startY:21,margin:{left:8,right:8,bottom:12},head:[HEAD.map(pdfTxt)],body:rows.map(r=>r.c.map(pdfTxt)),theme:'grid',
+    styles:{fontSize:7,cellPadding:1.2,valign:'top',lineColor:[170,170,170],lineWidth:.1,overflow:'linebreak'},headStyles:{fillColor:[20,20,20],textColor:255,fontSize:7},
+    columnStyles:{0:{cellWidth:17},1:{cellWidth:14,fontStyle:'bold'},2:{cellWidth:11},3:{cellWidth:20},4:{cellWidth:12},5:{cellWidth:12},6:{cellWidth:24},7:{cellWidth:24},8:{cellWidth:12},9:{cellWidth:12},10:{cellWidth:9},11:{cellWidth:14},12:{cellWidth:'auto'}},
+    didParseCell:d=>{if(d.section==='body'&&d.column.index===11)d.cell.styles.fillColor=fill[rows[d.row.index].lv]},
+    didDrawPage:()=>{doc.setFontSize(7);doc.setTextColor(120);doc.text(pdfTxt('AZG-Check · Hilfsmittel, keine Rechtsauskunft · ! = Verstoss, ? = prüfen'),8,205);doc.text('Seite '+doc.internal.getNumberOfPages(),289,205,{align:'right'});doc.setTextColor(0)}});
+  const name=`Dienstplan ${rows[0].c[0].split(' ')[1]}-${rows.at(-1).c[0].split(' ')[1]}.pdf`.replace(/[^\w .-]/g,'');
+  const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(x){if(x&&x.name==='AbortError')return}
+  const url=URL.createObjectURL(blob);$('#exOut').innerHTML=`<a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" download="${esc(name)}" target="_blank">PDF öffnen</a>`;
+};
+$('#exPrint').onclick=()=>{
+  const rows=exportRows();if(!rows.length)return toast('Keine Dienste im Zeitraum');const h=exTitle(rows);
+  $('#printArea').innerHTML=`<h1>${esc(h.t)}</h1><p>${esc(h.sub)}</p><table><thead><tr>${HEAD.map(x=>`<th>${esc(x).replace(/\n/g,'<br>')}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.c.map((c,i)=>`<td${i===11?` class="${r.lv}"`:''}>${esc(c).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table><p>AZG-Check · Hilfsmittel, keine Rechtsauskunft · ! = Verstoss, ? = prüfen</p>`;
+  try{window.print()}catch{toast('Drucken nicht möglich')}
+};
+
 const IDLE=5*60e3;let idleT=null,idleMsg=false,lastW=0;
 const stamp=()=>{try{localStorage.setItem('azg_last',String(Date.now()))}catch{}};
 const lastAct=()=>{try{return +localStorage.getItem('azg_last')||0}catch{return 0}};
@@ -576,7 +640,7 @@ async function boot(){
 /* ---------- Ereignisse ---------- */
 let tT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,2600)}
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{importICS(await f.text(),f.name)}catch{toast('Datei konnte nicht gelesen werden')}e.target.value=''});
-$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-current',x===b));$$('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v);if(b.dataset.v==='rules')renderRules();if(b.dataset.v==='users')renderUsers();scrollTo(0,0)});
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-current',x===b));$$('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v);if(b.dataset.v==='rules')renderRules();if(b.dataset.v==='users')renderUsers();if(b.dataset.v==='export')prepExport();scrollTo(0,0)});
 $$('.chip').forEach(c=>c.onclick=()=>{filter=c.dataset.f;$$('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));render()});
 $('#days').addEventListener('click',e=>{
   const tb=e.target.closest('[data-tour]');
