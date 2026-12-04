@@ -44,6 +44,7 @@ body:not(.adm) .adm-only{display:none!important}
   <h1>AZG-Check<small id="sub">Dienstplan importieren und prüfen</small></h1>
   <label class="btn pri" style="display:inline-flex;align-items:center" for="file">.ics importieren</label>
   <input id="file" type="file" accept=".ics,text/calendar" hidden>
+  <button class="btn" id="hdrOut" hidden>Abmelden</button>
 </header>
 
 <style>
@@ -511,7 +512,7 @@ function gate(mode,info){
     verify:`<h2>E-Mail bestätigen</h2><p>Wir haben einen Link an <b>${esc(info)}</b> geschickt. Öffne ihn (auch im Spam-Ordner nachsehen) und tippe dann unten.</p><div class="err" id="gErr"></div><button class="btn pri" id="gChk">Ich habe bestätigt</button><button class="btn" id="gSend">Link erneut senden</button><button class="btn" id="gOut">Abmelden</button>`,
     denied:`<h2>Kein Zugang</h2><p><b>${esc(info)}</b> ist nicht freigeschaltet. Bitte den Admin bitten, dich einzuladen.</p><button class="btn" id="gChk2">Erneut prüfen</button><button class="btn" id="gOut">Abmelden</button>`,
     fail:`<h2>Keine Verbindung</h2><p>Firebase konnte nicht geladen werden. Internetverbindung prüfen und neu laden.</p>`
-  };B.innerHTML=H[mode];
+  };B.innerHTML=H[mode];if(mode==='login'&&idleMsg){idleMsg=false;const x=$('#gErr');if(x)x.textContent='Nach 5 Minuten ohne Aktivität abgemeldet'}
 }
 const AERR={'auth/invalid-credential':'E-Mail oder Passwort falsch','auth/wrong-password':'E-Mail oder Passwort falsch','auth/user-not-found':'E-Mail oder Passwort falsch','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte anmelden','auth/weak-password':'Passwort zu kurz (mind. 8 Zeichen)','auth/invalid-email':'Ungültige E-Mail-Adresse','auth/too-many-requests':'Zu viele Versuche – bitte später nochmals','auth/network-request-failed':'Keine Internetverbindung'};
 const aerr=e=>AERR[e&&e.code]||('Fehler: '+(e&&e.code||e));
@@ -519,6 +520,7 @@ $('#gate').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!FB)return;const er=t=>{const x=$('#gErr');if(x)x.textContent=t};
   const mail=()=>($('#gMail')?.value||'').trim(),pw=()=>$('#gPw')?.value||'';
   try{
+    if(['gIn','gNew','gChk','gChk2'].includes(b.id))stamp();
     if(b.id==='gIn'){er('');await FB.signInWithEmailAndPassword(auth,mail(),pw())}
     else if(b.id==='gNew'){er('');if(pw().length<8)return er('Passwort mit mind. 8 Zeichen wählen');const c=await FB.createUserWithEmailAndPassword(auth,mail(),pw());await FB.sendEmailVerification(c.user)}
     else if(b.id==='gRes'){if(!mail())return er('Zuerst E-Mail eingeben');await FB.sendPasswordResetEmail(auth,mail());er('');toast('Link zum Zurücksetzen gesendet')}
@@ -527,14 +529,16 @@ $('#gate').addEventListener('click',async e=>{
     else if(b.id==='gOut'){await FB.signOut(auth)}
   }catch(x){er(aerr(x))}
 });
-function resetState(){unsubs.forEach(f=>f());unsubs=[];user=null;isAdmin=false;S={tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};open.clear()}
+function resetState(){clearTimeout(idleT);$('#hdrOut').hidden=true;unsubs.forEach(f=>f());unsubs=[];user=null;isAdmin=false;S={tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};open.clear()}
 async function enter(u){
   resetState();
-  if(!u){gate('login');render();return}
+  if(!u){let lm='';try{lm=localStorage.getItem('azg_mail')||''}catch{}gate('login',lm);render();return}
+  try{localStorage.setItem('azg_mail',u.email||'')}catch{}
   if(!u.emailVerified){gate('verify',u.email);return}
   const em=String(u.email||'').toLowerCase();
   if(em!==ADMIN){try{const m=await FB.getDoc(FB.doc(fs,'members',em));if(!m.exists()){gate('denied',em);return}}catch{gate('denied',em);return}}
-  user=u;isAdmin=em===ADMIN;gate(null);document.body.classList.toggle('adm',isAdmin);
+  if(Date.now()-lastAct()>IDLE){idleMsg=true;await FB.signOut(auth);return}
+  user=u;isAdmin=em===ADMIN;gate(null);$('#hdrOut').hidden=false;lastW=0;touch();document.body.classList.toggle('adm',isAdmin);
   for(const k of Object.keys(DOCS))unsubs.push(FB.onSnapshot(FB.doc(fs,...dpath(k)),sn=>{if(sn.metadata.hasPendingWrites)return;if(sn.exists())apply(k,sn.data());render();renderRules()},()=>toast('Daten nicht erreichbar')));
   if(isAdmin)unsubs.push(FB.onSnapshot(FB.collection(fs,'members'),q=>{members=q.docs.map(d=>({email:d.id,...d.data()}));renderUsers()},()=>{}));
   render();renderRules();
@@ -548,6 +552,14 @@ const inviteText=m=>`Hallo${m.name?' '+m.name:''}\n\nDu bist für die App «AZG-
 $('#ulist').addEventListener('click',async e=>{const sh=e.target.closest('[data-ushare]');if(sh){const m=members.find(x=>x.email===sh.dataset.ushare);if(!m)return;const t=inviteText(m);try{if(navigator.share){await navigator.share({title:'Einladung AZG-Check',text:t});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('Einladungstext kopiert')}catch{toast('Teilen nicht möglich')}return}
   const b=e.target.closest('[data-udel]');if(!b)return;const em=b.dataset.udel;if(uDel!==em){uDel=em;renderUsers();return}uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
 $('#logout').onclick=()=>FB&&FB.signOut(auth);
+const IDLE=5*60e3;let idleT=null,idleMsg=false,lastW=0;
+const stamp=()=>{try{localStorage.setItem('azg_last',String(Date.now()))}catch{}};
+const lastAct=()=>{try{return +localStorage.getItem('azg_last')||0}catch{return 0}};
+function touch(){if(!user)return;const n=Date.now();if(n-lastW>5000){lastW=n;stamp()}clearTimeout(idleT);idleT=setTimeout(idleOut,IDLE)}
+function idleOut(){if(!user||!FB)return;idleMsg=true;FB.signOut(auth)}
+['pointerdown','keydown','touchstart','scroll','input'].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user){if(Date.now()-lastAct()>IDLE)idleOut();else touch()}});
+$('#hdrOut').onclick=()=>FB&&FB.signOut(auth);
 async function boot(){
   const c=CFG.firebase||{};if(!c.apiKey||!c.projectId||!ADMIN||String(c.apiKey).includes('HIER')){gate('setup');return}
   try{
