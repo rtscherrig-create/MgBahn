@@ -39,6 +39,7 @@ main{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
 .view[hidden]{display:none}
 body:not(.adm) .adm-only{display:none!important}
 #gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}#gate[hidden]{display:none}#gate .box{width:min(420px,100%)}#gate h2{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0 0 6px}#gate p{color:var(--mut);margin:0 0 16px}#gate .in{margin-bottom:10px}#gate .btn{width:100%;margin-top:8px}#gate .err{color:var(--red);font-weight:600;min-height:1.5em}#gate .err.ok{color:var(--grn)}
+.ask{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pl);border-left:4px solid var(--red);font-weight:600}.ask[hidden]{display:none}
 </style>
 <header>
   <h1>AZG-Check<small id="sub">Dienstplan importieren und prüfen</small></h1>
@@ -145,14 +146,16 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:26px 0 8px">Daten</h2>
   <p class="note" id="store"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn sm" id="bkOut">Sicherung kopieren</button>
-    <label class="btn sm" for="bkFile" style="display:inline-flex;align-items:center">Datei laden (.json)</label><input id="bkFile" type="file" accept=".json,application/json,text/plain" hidden>
-    <button class="btn sm" id="bkIn">Sicherung einfügen</button>
+    <button class="btn sm adm-only" id="bkOut">Sicherung kopieren</button>
+    <label class="btn sm adm-only" for="bkFile" style="display:inline-flex;align-items:center">Datei laden (.json)</label><input id="bkFile" type="file" accept=".json,application/json,text/plain" hidden>
+    <button class="btn sm adm-only" id="bkIn">Sicherung einfügen</button>
     <button class="btn sm red" id="clrPlan">Dienstplan leeren</button>
     <button class="btn sm" id="logout">Abmelden</button>
   </div>
-  <textarea id="bkTxt" class="in" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
-  <button class="btn sm pri" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
+  <div class="ask" id="clrAsk" hidden>Dienstplan wirklich leeren? <button class="btn sm red" id="clrYes">Ja</button><button class="btn sm" id="clrNo">Nein</button>
+  </div>
+  <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
+  <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
   <p class="note" style="margin-top:20px">Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
@@ -450,7 +453,7 @@ function drawTour(){
   <button class="btn sm" id="addB">+ Unterbrechung</button>
   <div class="calc" id="calc"></div>
   <label>Notiz<input class="in" id="tNote" value="${esc(t.note||'')}"></label>
-  <div class="acts"><span>${isNew?'':`<button class="btn sm red" id="tDel">${delArm?'Wirklich löschen?':'Löschen'}</button>`}</span><span style="display:flex;gap:8px"><button class="btn" id="tCan">Abbrechen</button><button class="btn pri" id="tSave">Speichern</button></span></div>`;
+  <div class="acts"><span>${isNew?'':delArm?`<span class="ask" style="margin:0">Tour wirklich löschen? <button class="btn sm red" id="tDelY">Ja</button><button class="btn sm" id="tDelN">Nein</button></span>`:`<button class="btn sm red" id="tDel">Löschen</button>`}</span><span style="display:flex;gap:8px"><button class="btn" id="tCan">Abbrechen</button><button class="btn pri" id="tSave">Speichern</button></span></div>`;
   calc();
 }
 function readTour(){edit.nr=$('#tNr').value.trim();edit.valid=$('#tVal').value;edit.start=$('#tSt').value;edit.end=$('#tEn').value;edit.note=$('#tNote').value.trim();edit.from=$('#tFr').value;edit.to=$('#tTo').value;$$('[data-b]').forEach(i=>edit.breaks[+i.dataset.b][i.dataset.k]=i.value)}
@@ -467,7 +470,9 @@ $('#pane').addEventListener('click',e=>{
   if(b.id==='addB'){readTour();edit.breaks.push({f:'',t:''});drawTour();$$('[data-k="f"]').at(-1)?.focus()}
   else if(b.dataset.rm!=null){readTour();edit.breaks.splice(+b.dataset.rm,1);drawTour()}
   else if(b.id==='tCan'){$('#sheet').hidden=true}
-  else if(b.id==='tDel'){if(!delArm){delArm=true;readTour();drawTour();return}S.tours=S.tours.filter(x=>x.id!==edit.id);save('tours');$('#sheet').hidden=true;render();toast('Tour gelöscht')}
+  else if(b.id==='tDel'){delArm=true;readTour();drawTour()}
+  else if(b.id==='tDelN'){delArm=false;readTour();drawTour()}
+  else if(b.id==='tDelY'){S.tours=S.tours.filter(x=>x.id!==edit.id);save('tours');$('#sheet').hidden=true;render();toast('Tour gelöscht')}
   else if(b.id==='tSave'){readTour();if(!edit.nr||!edit.start||!edit.end){toast('Tour-Nr., Beginn und Ende angeben');return}
     edit.breaks=edit.breaks.filter(x=>x.f&&x.t).sort((a,c)=>((toMin(a.f)-toMin(edit.start)+1440)%1440)-((toMin(c.f)-toMin(edit.start)+1440)%1440));
     const i=S.tours.findIndex(x=>x.id===edit.id);i<0?S.tours.push(edit):S.tours[i]=edit;save('tours');$('#sheet').hidden=true;render();toast('Tour '+edit.nr+' gespeichert')}
@@ -499,8 +504,9 @@ $('#v-rules').addEventListener('input',e=>{
   clearTimeout(setT);setT=setTimeout(()=>{save('settings');render()},600);
 });
 $('#resetSet').onclick=()=>{S.set={...DEF};save('settings');renderRules();render();toast('Standardwerte gesetzt')};
-let clrArm=false;
-$('#clrPlan').onclick=e=>{if(!clrArm){clrArm=true;e.target.textContent='Wirklich leeren?';return}clrArm=false;e.target.textContent='Dienstplan leeren';S.events=[];S.holidays=[];S.file='';save('plan');render();toast('Dienstplan geleert')};
+$('#clrPlan').onclick=()=>{$('#clrAsk').hidden=false};
+$('#clrNo').onclick=()=>{$('#clrAsk').hidden=true};
+$('#clrYes').onclick=()=>{$('#clrAsk').hidden=true;S.events=[];S.holidays=[];S.file='';save('plan');render();toast('Dienstplan geleert')};
 $('#bkOut').onclick=async()=>{const t=JSON.stringify({v:1,tours:S.tours,set:S.set,period:S.period,events:S.events,holidays:S.holidays});const a=$('#bkTxt');a.hidden=false;a.value=t;$('#bkGo').hidden=true;try{await navigator.clipboard.writeText(t);toast('Sicherung kopiert – z. B. in Notizen einfügen')}catch{a.select();toast('Text markiert – bitte kopieren')}};
 $('#bkIn').onclick=()=>{const a=$('#bkTxt');a.hidden=false;a.value='';a.placeholder='Sicherung hier einfügen';$('#bkGo').hidden=false;a.focus()};
 function loadBackup(txt){try{const o=JSON.parse(txt);if(!Array.isArray(o.tours)&&!Array.isArray(o.events))throw 0;o.tours=o.tours||[];if(isAdmin){S.tours=o.tours.map(t=>({...t,id:t.id||newId()}));if(o.set)S.set={...DEF,...o.set};if(o.period)S.period=String(o.period);save('tours');save('settings')}if(Array.isArray(o.events)){S.events=o.events;S.holidays=Array.isArray(o.holidays)?o.holidays:S.holidays;save('plan')}renderRules();render();$('#bkGo').hidden=true;$('#bkTxt').hidden=true;toast(isAdmin&&o.tours.length?o.tours.length+' Touren übernommen':'Sicherung übernommen')}catch{toast('Das ist keine gültige Sicherung')}}
@@ -562,12 +568,14 @@ async function enter(u){
 }
 let members=[],uDel=null;
 function renderUsers(){
-  $('#ulist').innerHTML=members.length?members.sort((a,b)=>a.email<b.email?-1:1).map(m=>`<div class="tour"><div><b>${esc(m.name||m.email)}</b><div class="loc">${esc(m.email)}</div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-ushare="${esc(m.email)}">Einladung senden</button><button class="btn sm red" data-udel="${esc(m.email)}">${uDel===m.email?'Wirklich entfernen?':'Entfernen'}</button></span></div>`).join(''):'<div class="empty"><b>Noch niemand eingeladen</b>Trage oben die E-Mail-Adresse ein.</div>';
+  $('#ulist').innerHTML=members.length?members.sort((a,b)=>a.email<b.email?-1:1).map(m=>`<div class="tour"><div><b>${esc(m.name||m.email)}</b><div class="loc">${esc(m.email)}</div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-ushare="${esc(m.email)}">Einladung senden</button>${uDel===m.email?`<span class="ask" style="margin:0">Wirklich entfernen? <button class="btn sm red" data-uyes="${esc(m.email)}">Ja</button><button class="btn sm" data-uno="1">Nein</button></span>`:`<button class="btn sm red" data-udel="${esc(m.email)}">Entfernen</button>`}</span></div>`).join(''):'<div class="empty"><b>Noch niemand eingeladen</b>Trage oben die E-Mail-Adresse ein.</div>';
 }
 $('#uAdd').onclick=async()=>{const em=$('#uMail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Gültige E-Mail eingeben');try{await FB.setDoc(FB.doc(fs,'members',em),{name:$('#uName').value.trim(),added:new Date().toISOString()});$('#uMail').value='';$('#uName').value='';toast(em+' eingeladen')}catch(e){toast('Fehler ('+(e.code||'')+')')}};
 const inviteText=m=>`Hallo${m.name?' '+m.name:''}\n\nDu bist für die App «AZG-Check» freigeschaltet. So gehts:\n1. Öffne ${location.origin+location.pathname}\n2. Tippe auf «Erstes Mal: Konto aktivieren»\n3. Gib diese E-Mail-Adresse ein: ${m.email}\n   und wähle ein Passwort (mind. 8 Zeichen)\n4. Bestätige den Link in der E-Mail von Firebase (auch im Spam-Ordner nachsehen) und tippe in der App auf «Ich habe bestätigt»\n5. Im Tab «Dienstplan» deinen RailOpt-Export (.ics) importieren\n\nTipp: In Safari über Teilen → «Zum Home-Bildschirm» als App ablegen.`;
 $('#ulist').addEventListener('click',async e=>{const sh=e.target.closest('[data-ushare]');if(sh){const m=members.find(x=>x.email===sh.dataset.ushare);if(!m)return;const t=inviteText(m);try{if(navigator.share){await navigator.share({title:'Einladung AZG-Check',text:t});return}}catch(x){if(x&&x.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('Einladungstext kopiert')}catch{toast('Teilen nicht möglich')}return}
-  const b=e.target.closest('[data-udel]');if(!b)return;const em=b.dataset.udel;if(uDel!==em){uDel=em;renderUsers();return}uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
+  if(e.target.closest('[data-uno]')){uDel=null;renderUsers();return}
+  const d=e.target.closest('[data-udel]');if(d){uDel=d.dataset.udel;renderUsers();return}
+  const b=e.target.closest('[data-uyes]');if(!b)return;const em=b.dataset.uyes;uDel=null;try{await FB.deleteDoc(FB.doc(fs,'members',em));toast(em+' entfernt')}catch(x){toast('Fehler ('+(x.code||'')+')')}});
 $('#logout').onclick=()=>FB&&FB.signOut(auth);
 /* ---------- Export ---------- */
 const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',JSAT='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
