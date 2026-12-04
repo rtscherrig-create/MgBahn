@@ -164,14 +164,14 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   </div>
   <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
   <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
-  <p class="note" style="margin-top:20px">App-Version 2026-12-04 20:05 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+  <p class="note" style="margin-top:20px">App-Version 2026-12-04 20:15 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
   <p class="note">PDF im Querformat mit allen Diensten im Zeitraum: Zeiten, Dienstschicht, Arbeitszeit, Pausen, Arbeitsunterbrechungen, Ruheschicht, Status und Hinweise. Freie Tage werden nicht exportiert.</p>
   <div class="g2"><label>Von<input class="in" type="date" id="exFrom"></label><label>Bis<input class="in" type="date" id="exTo"></label></div>
   <p class="note" id="exInfo"></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="exPdf" disabled>PDF wird vorbereitet …</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="exSave" disabled>PDF speichern</button><button class="btn" id="exOpen" disabled>PDF öffnen / drucken</button></div>
   <p class="note" id="exOut" style="margin-top:12px"></p>
 </section>
 <section class="view" id="v-users" hidden>
@@ -686,11 +686,11 @@ function exInfo(){const n=exportRows();$('#exInfo').textContent=n.length?n.lengt
 function prepExport(){
   if(R&&!$('#exFrom').value){const d=R.list.filter(x=>x.shifts.length);if(d.length){$('#exFrom').value=d[0].d;$('#exTo').value=d.at(-1).d}}
   exInfo();$('#exOut').textContent='';
-  loadLib().then(()=>{$('#exPdf').disabled=false;$('#exPdf').textContent='PDF erstellen'}).catch(()=>{libP=null;$('#exPdf').textContent='PDF nicht verfügbar';$('#exOut').textContent='Die PDF-Funktion konnte nicht geladen werden. Internetverbindung prüfen und den Tab «Export» neu öffnen.'});
+  loadLib().then(()=>{$('#exSave').disabled=false;$('#exOpen').disabled=false}).catch(()=>{libP=null;$('#exOut').textContent='Die PDF-Funktion konnte nicht geladen werden. Internetverbindung prüfen und den Tab «Export» neu öffnen.'});
 }
 $('#exFrom').addEventListener('change',exInfo);$('#exTo').addEventListener('change',exInfo);
-$('#exPdf').onclick=async()=>{
-  const rows=exportRows();if(!rows.length)return toast('Keine Dienste im Zeitraum');
+function buildPdf(){
+  const rows=exportRows();if(!rows.length){toast('Keine Dienste im Zeitraum');return null}
   const{jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const h=exTitle(rows);
   doc.setFontSize(14);doc.text(pdfTxt(h.t),10,12);doc.setFontSize(8);doc.setTextColor(90);doc.text(pdfTxt(h.sub),10,17);doc.setTextColor(0);
   const fill={e:[255,214,217],w:[255,241,194],o:[216,242,227]};
@@ -707,12 +707,13 @@ $('#exPdf').onclick=async()=>{
         y+=lh*1.15}},
     didDrawPage:()=>{doc.setFontSize(7);doc.setTextColor(120);doc.text(pdfTxt('AZG-Check · Hilfsmittel, keine Rechtsauskunft · ! = Verstoss, ? = prüfen'),8,205);doc.text('Seite '+doc.internal.getNumberOfPages(),289,205,{align:'right'});doc.setTextColor(0)}});
   const name=`Dienstplan ${rows[0].c[0].split(' ')[1]}-${rows.at(-1).c[0].split(' ')[1]}.pdf`.replace(/[^\w .-]/g,'');
-  const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'}),url=URL.createObjectURL(blob);
-  $('#exOut').innerHTML=`<span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" id="exSave" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" download="${esc(name)}">PDF speichern</a><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" target="_blank" rel="noopener">PDF öffnen / drucken</a></span>`;
-  const mobile=matchMedia('(pointer:coarse)').matches;
-  if(mobile){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(x){if(x&&x.name==='AbortError')return}}
-  else{$('#exSave').click();toast('PDF gespeichert (Download-Ordner)')}
-};
+  const blob=doc.output('blob');return{blob,name,url:URL.createObjectURL(blob)};
+}
+function clickLink(url,attrs){const a=document.createElement('a');a.href=url;for(const k in attrs)a.setAttribute(k,attrs[k]);a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000)}
+$('#exSave').onclick=async()=>{const p=buildPdf();if(!p)return;
+  if(matchMedia('(pointer:coarse)').matches){const file=new File([p.blob],p.name,{type:'application/pdf'});try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:p.name});return}}catch(x){if(x&&x.name==='AbortError')return}}
+  clickLink(p.url,{download:p.name});toast('PDF gespeichert: '+p.name)};
+$('#exOpen').onclick=()=>{const p=buildPdf();if(!p)return;clickLink(p.url,{target:'_blank',rel:'noopener'})};
 
 const IDLE=5*60e3;let idleT=null,idleMsg=false,lastW=0;
 const stamp=()=>{try{localStorage.setItem('azg_last',String(Date.now()))}catch{}};
