@@ -163,7 +163,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   </div>
   <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
   <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
-  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:00 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:15 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
@@ -305,7 +305,11 @@ function analyze(){
       const sh={d:e.d,s:e.s,e:Math.max(e.e,e.s),code:e.code,loc:e.loc,desc:e.desc,iss:[],br:[],tour:matchTour(e,hol)};
       if(!sh.tour&&isRes(e.code)){const D=sh.e-sh.s,W=Math.min(D,+st.resWork||410),P=D-W,a=sh.s+Math.round(W/2);
         sh.res=true;sh.tour={id:'res',nr:e.code,start:hm(sh.s),end:hm(sh.e),breaks:P>0?[{f:hm(a),t:hm(a+P)}]:[]};sh.br=P>0?[{f:a,t:a+P,len:P,k:kind(P)}]:[];sh.lost=0}
-      else if(sh.tour){const p=placeBreaks(sh.tour,dIdx(e.d)*1440,sh.s,sh.e);sh.br=p.list;sh.lost=p.lost}
+      else if(sh.tour){
+        let cs=dIdx(e.d)*1440+toMin(sh.tour.start);if(cs-sh.s>720)cs-=1440;if(sh.s-cs>720)cs+=1440;
+        const ce=cs+(((toMin(sh.tour.end)-toMin(sh.tour.start))+1440)%1440||1440);
+        if(cs!==sh.s||ce!==sh.e){sh.planS=sh.s;sh.planE=sh.e;sh.s=cs;sh.e=ce}
+        const p=placeBreaks(sh.tour,dIdx(e.d)*1440,sh.s,sh.e);sh.br=p.list;sh.lost=p.lost}
       x.shifts.push(sh);
     }
   }
@@ -339,7 +343,7 @@ function analyze(){
       continue;
     }
     if(s.res)I('i','Reserve',`Reserve: Arbeitszeit ${dur(Math.min(s.D,+st.resWork||410))} h, Pause automatisch mittig eingesetzt`);
-    else if(s.tour.start!==hm(s.s)||s.tour.end!==hm(s.e))I('i','Abweichung',`Zeiten weichen vom Katalog ab (Katalog ${s.tour.start}–${s.tour.end})`);
+    else if(s.planS!=null)I('i','Katalogzeit',`Geprüft mit den Katalogzeiten ${s.tour.start}–${s.tour.end} (Dienstplan zeigt ${hm(s.planS)}–${hm(s.planE)})`);
     if(s.lost)I('w','Abweichung',`${s.lost} Unterbrechung(en) aus dem Katalog liegen ausserhalb der Dienstzeit`);
     if(s.W>st.maxWork*H)I('e','AZG Art. 4 Abs. 3',`Arbeitszeit ${dur(s.W)} h – Maximum ${st.maxWork} h`);
     if(s.D>st.maxCont*H){
@@ -371,11 +375,21 @@ function analyze(){
     if(n){const req=n*1440+st.restFree*H;if(gap<req)I('e','AZG Art. 10',`Zwischen Dienstende (${hm(p.e)}) und Dienstbeginn liegen ${dur(gap)} h – für ${n} freie(n) Tag(e) mit Ruhezeit sind mind. ${dur(req)} h nötig`);continue}
     if(abs||gap>=36*H)continue;
     regRest.push(c);
-    if(gap<st.restEx*H)I('e','AZG Art. 8',`Ruheschicht ${dur(gap)} h – auch ausnahmsweise mind. ${st.restEx} h`);
-    else if(gap<st.restMin*H)I('w','AZG Art. 8',`Ruheschicht ${dur(gap)} h – unter ${st.restMin} h nur ausnahmsweise und mit Kompensation`);
-    else if(gap<st.restAvg*H){if(bump('r11_'+c.blk)>1)I('e','AZG Art. 8',`Ruheschicht ${dur(gap)} h – Verkürzung unter ${st.restAvg} h nur einmal zwischen zwei Ruhetagen`);else I('i','AZG Art. 8',`Ruheschicht ${dur(gap)} h – verkürzt (einmal zwischen zwei Ruhetagen zulässig)`)}
   }
-  regRest.forEach((c,i)=>{if(c.rest<st.restMin*H){const nx=regRest.slice(i,i+4);if(nx.length===4&&nx.reduce((a,x)=>a+x.rest,0)/4<st.restAvg*H)c.iss.push(['e','AZGV Art. 18 Abs. 6','Verkürzung nicht kompensiert: diese und die nächsten 3 Ruheschichten ergeben im Ø weniger als '+st.restAvg+' h'])}});
+  // Ruheschicht < 12 h: pro Block zwischen zwei Ruhetagen eine ordentliche (>= 11 h) und eine ausserordentliche Verkürzung (>= 9 h, AZGV Art. 18)
+  const slot={};
+  regRest.forEach((c,i)=>{
+    const g=c.rest,I=(l,a,t)=>c.iss.push([l,a,t]);if(g>=st.restAvg*H)return;
+    const b=slot[c.blk]||(slot[c.blk]={ord:false,ex:false});
+    const nx=regRest.slice(i,i+4),comp=nx.length===4?nx.reduce((a,x)=>a+x.rest,0)/4:null;
+    const compTxt=comp==null?'Kompensation (Ø mit den nächsten 3 Ruheschichten ≥ '+st.restAvg+' h) noch nicht prüfbar':comp>=st.restAvg*H?`kompensiert (Ø mit den nächsten 3 Ruheschichten ${dur(comp)} h)`:'';
+    if(g<st.restEx*H){I('e','AZG Art. 8 / AZGV Art. 18',`Ruheschicht ${dur(g)} h – auch ausnahmsweise mind. ${st.restEx} h`);return}
+    if(g>=st.restMin*H&&!b.ord){b.ord=true;I('i','AZG Art. 8',`Ruheschicht ${dur(g)} h – ordentliche Verkürzung auf mind. ${st.restMin} h (einmal zwischen zwei Ruhetagen zulässig)`);return}
+    if(!b.ex){b.ex=true;
+      if(comp!=null&&comp<st.restAvg*H){I('e','AZGV Art. 18 Abs. 6',`Ruheschicht ${dur(g)} h – ausserordentliche Verkürzung nicht kompensiert: Ø mit den nächsten 3 Ruheschichten nur ${dur(comp)} h (mind. ${st.restAvg} h)`);return}
+      I('w','AZG Art. 8 / AZGV Art. 18',`Ruheschicht ${dur(g)} h – zulässig als ausserordentliche Verkürzung (einmal zwischen zwei Ruhetagen, z. B. Dienstwechsel, nach Vereinbarung); ${compTxt}`);return}
+    I('e','AZG Art. 8',`Ruheschicht ${dur(g)} h – zwischen diesen zwei Ruhetagen wurden ordentliche und ausserordentliche Verkürzung bereits genutzt`);
+  });
 
   sh.forEach((c,i)=>{
     const di=dIdx(c.d),full=di-27>=i0,lvl=full?'e':'w',suf=full?'':' (Basis: weniger als 28 Tage Daten)';
