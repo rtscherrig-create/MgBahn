@@ -103,9 +103,13 @@ body:not(.adm) .adm-only{display:none!important}
 </style>
 
 <section class="view" id="v-tours" hidden>
-  <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:16px 0">
-    <label style="flex:1 1 220px">Fahrplanperiode<input id="period" class="in" placeholder="z. B. Fahrplan 2027"></label>
-    <button class="btn pri adm-only" id="newTour">+ Tour erfassen</button>
+  <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:18px 0 6px"><h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:0">Fahrplanperioden</h2><button class="btn sm adm-only" id="newPer">+ Periode</button></div>
+  <p class="note">Die App wählt für jeden Dienst die Tour aus der Periode, in die das Datum fällt.</p>
+  <div id="pers"></div>
+  <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:20px 0 8px">
+    <label style="flex:1 1 200px">Touren der Periode<select class="in" id="perSel"></select></label>
+    <button class="btn pri adm-only" id="newTour">+ Tour</button>
+    <label class="btn adm-only" for="tFile" style="display:inline-flex;align-items:center">Touren laden (.json)</label><input id="tFile" type="file" accept=".json,application/json,text/plain" hidden>
   </div>
   <div id="tours"></div>
   <p class="note">Unterbrechungen ab <span class="pm"></span> Min. zählen als Pause, ab <span class="am"></span> Min. als Arbeitsunterbrechung, kürzere als Arbeitszeit. Grenzwerte unter «Regeln» anpassbar.</p>
@@ -117,6 +121,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
 .tour{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 4px;border-bottom:1px solid var(--ln);align-items:center}
 .tour .tag{font-size:26px}
 .tour .meta{font-size:14px;color:var(--mut);grid-column:1/-1}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:var(--grn);color:var(--bg);vertical-align:middle;margin-left:6px}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet[hidden]{display:none}
 .pane{background:var(--bg);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom))}
@@ -201,7 +206,7 @@ const pad=n=>String(n).padStart(2,'0');
 const DEF={pauseMin:30,auMin:20,maxShift:13,avgShift:12,maxWork:10,avgWork7:9,maxCont:5,contTol:10,restMin:11,restAvg:12,restEx:9,restFree:9,maxPauses:2,nightRow:7,night28:15,monthRuhe:4,maxGap:13,auBreaks:true,ruhe:'R,RF',ausgl:'A',absent:'FE,K,U,MIL,UNF'};
 const SETS=[['pauseMin','Pause ab (Min.)'],['auMin','Arbeitsunterbrechung ab (Min.)'],['maxShift','Dienstschicht max. (h)'],['avgShift','Dienstschicht Ø 28 Tage (h)'],['maxWork','Arbeitszeit pro Schicht max. (h)'],['avgWork7','Arbeitszeit Ø 7 Arbeitstage (h)'],['maxCont','Ununterbrochen max. (h)'],['contTol','Toleranz 1× pro Woche (Min.)'],['restMin','Ruheschicht min. (h)'],['restAvg','Ruheschicht Ø 28 Tage (h)'],['restEx','Ruheschicht Ausnahme min. (h)'],['restFree','Ruhezeit vor Ruhetag min. (h)'],['maxPauses','Pausen pro Schicht max.'],['nightRow','Nachtdienste in Folge max.'],['night28','Nachtdienste in 28 Tagen max.'],['monthRuhe','Ruhetage pro Monat min.'],['maxGap','Tage zwischen Ruhetagen max.']];
 const PRESET=[];
-let S={tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};
+let S={periods:[],tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};
 let filter='all',open=new Set();
 
 /* ---------- Zeit ---------- */
@@ -254,8 +259,14 @@ function importICS(txt,name){
 
 /* ---------- Touren ---------- */
 function dayType(d,hol){const w=new Date(d+'T00:00:00Z').getUTCDay();return hol.has(d)||w===0?'su':w===6?'sa':'wd'}
+const inPer=(p,d)=>(!p.from||d>=p.from)&&(!p.to||d<=p.to);
+function periodFor(d){return S.periods.filter(p=>inPer(p,d)).sort((a,b)=>(b.from||'')<(a.from||'')?-1:1)[0]||null}
+const perName=id=>(S.periods.find(p=>p.id===id)||{}).name||'Ohne Periode';
+const perRange=p=>(p.from?fd(p.from):'offen')+' – '+(p.to?fd(p.to):'offen');
 function matchTour(e,hol){
-  const k=norm(e.code);const c=S.tours.filter(t=>norm(t.nr)===k&&(!t.from||e.d>=t.from)&&(!t.to||e.d<=t.to));if(!c.length)return null;
+  const k=norm(e.code);let c=S.tours.filter(t=>norm(t.nr)===k&&(!t.from||e.d>=t.from)&&(!t.to||e.d<=t.to));
+  if(S.periods.length){const p=periodFor(e.d),pc=p?c.filter(t=>t.pid===p.id):[];c=pc.length?pc:c.filter(t=>!t.pid||!S.periods.some(x=>x.id===t.pid))}
+  if(!c.length)return null;
   const ty=dayType(e.d,hol),st=hm(e.s);
   return c.map(t=>({t,sc:(t.valid==='all'||t.valid===ty?2:-5)+(t.start===st?3:0)})).sort((a,b)=>b.sc-a.sc)[0].t;
 }
@@ -308,7 +319,8 @@ function analyze(){
     if(s.D>st.maxShift*H)I('e','AZG Art. 6',`Dienstschicht ${dur(s.D)} h – Maximum ${st.maxShift} h`);
     else if(s.D>st.avgShift*H){if(bump('d12_'+s.blk)>1)I('e','AZG Art. 6',`Dienstschicht ${dur(s.D)} h: über ${st.avgShift} h ist nur einmal zwischen zwei Ruhetagen erlaubt`);else I('i','AZG Art. 6',`Dienstschicht über ${st.avgShift} h – einmal zwischen zwei Ruhetagen zulässig`)}
     if(!s.tour){
-      I('w','Tourdaten fehlen',`«${s.code}» ist nicht im Tourenkatalog – Pausen und Arbeitszeit können nicht geprüft werden`);
+      const pp=S.periods.length?periodFor(s.d):null;
+      I('w','Tourdaten fehlen',S.periods.length&&!pp?`Für dieses Datum ist keine Fahrplanperiode erfasst – «${s.code}» kann nicht geprüft werden`:`«${s.code}» fehlt im Tourenkatalog${pp?' der Periode «'+pp.name+'»':''} – Pausen und Arbeitszeit können nicht geprüft werden`);
       if(s.D>st.maxWork*H)I('w','AZG Art. 4',`Dienstschicht ${dur(s.D)} h – Arbeitszeit evtl. über ${st.maxWork} h`);
       continue;
     }
@@ -401,7 +413,7 @@ function dayHTML(x){
 }
 let R=null;
 function render(){
-  $('#sub').textContent=(S.period||'Dienstplan importieren und prüfen')+(S.file?' · '+S.file:'');
+  const cp=periodFor(todayStr());$('#sub').textContent=(cp?cp.name:'Dienstplan importieren und prüfen')+(S.file?' · '+S.file:'');
   R=analyze();
   if(!R){$('#summary').innerHTML='';$('#days').innerHTML='<div class="empty"><b>Noch kein Dienstplan</b>Tippe oben auf «.ics importieren» und wähle den Export aus RailOpt. Danach die Touren unter «Touren» mit Pausen erfassen.</div>';renderTours();return}
   const L=R.list,err=L.filter(x=>x.lvl==='e').length,wr=L.filter(x=>x.lvl==='w').length,ok=L.filter(x=>x.lvl==='o').length,nk=R.sh.filter(s=>!s.tour).length;
@@ -412,18 +424,25 @@ function render(){
   $('#days').innerHTML=vis.map(dayHTML).join('')||'<div class="empty"><b>Nichts gefunden</b>Keine Tage für diesen Filter.</div>';
   renderTours();
 }
+let perSel='';
 function renderTours(){
   $$('.pm').forEach(e=>e.textContent=S.set.pauseMin);$$('.am').forEach(e=>e.textContent=S.set.auMin);
-  if(document.activeElement!==$('#period'))$('#period').value=S.period;
-  const V={all:'alle Tage',wd:'Mo–Fr',sa:'Samstag',su:'So/Feiertag'};
+  const V={all:'alle Tage',wd:'Mo–Fr',sa:'Samstag',su:'So/Feiertag'},td=todayStr(),cur=periodFor(td);
+  const orphan=S.tours.filter(t=>!t.pid||!S.periods.some(p=>p.id===t.pid));
+  const ps=[...S.periods].sort((a,b)=>(a.from||'')<(b.from||'')?-1:1);
+  $('#pers').innerHTML=ps.map(p=>`<div class="tour"><div><b style="font-size:18px">${esc(p.name)}</b>${cur&&cur.id===p.id?'<span class="badge">aktuell</span>':''}<div class="loc">${perRange(p)}</div></div><button class="btn sm adm-only" data-pedit="${esc(p.id)}">Bearbeiten</button><div class="meta">${S.tours.filter(t=>t.pid===p.id).length} Touren</div></div>`).join('')||'<div class="empty"><b>Noch keine Periode</b>Lege eine Fahrplanperiode mit Name und Gültigkeit an.</div>';
+  if(!perSel||(perSel!=='_none'&&!S.periods.some(p=>p.id===perSel)))perSel=cur?cur.id:(ps.at(-1)?.id||'_none');
+  $('#perSel').innerHTML=ps.map(p=>`<option value="${esc(p.id)}"${perSel===p.id?' selected':''}>${esc(p.name)} (${perRange(p)})</option>`).join('')+(orphan.length||!ps.length?`<option value="_none"${perSel==='_none'?' selected':''}>Ohne Periode (${orphan.length})</option>`:'');
   const used=new Map();if(R)for(const s of R.sh)if(s.tour)used.set(s.tour.id,(used.get(s.tour.id)||0)+1);
   const missing=R?[...new Set(R.sh.filter(s=>!s.tour).map(s=>s.code))]:[];
-  const preN=PRESET.filter(p=>!S.tours.some(t=>t.src===p.src&&t.nr===p.nr)).length;
-  $('#tours').innerHTML=(preN?`<ul class="iss"><li class="i"><b>${preN} Touren aus RailOpt-PDF «Fahrplantag 360»</b> – Beginn, Ende, Arbeitsunterbrechungen (‹ ›) und Pausen (Lücken ab 30 Min.). Gültig vorerst für alle Tage.<small><button class="btn sm pri" id="preGo" style="margin-top:8px">Übernehmen</button></small></li></ul>`:'')+(missing.length?`<ul class="iss"><li class="w">Im Dienstplan ohne Tourdaten: ${missing.map(esc).join(', ')}<small>${isAdmin?'Tippe im Dienstplan auf den Tag und dann auf «Tour erfassen» – Zeiten werden übernommen.':'Der Admin muss diese Touren im gemeinsamen Katalog erfassen.'}</small></li></ul>`:'')+
-   ([...S.tours].sort((a,b)=>String(a.nr).localeCompare(String(b.nr),'de',{numeric:true})).map(t=>{
+  const list=perSel==='_none'?orphan:S.tours.filter(t=>t.pid===perSel);
+  $('#tours').innerHTML=(missing.length?`<ul class="iss"><li class="w">Im Dienstplan ohne Tourdaten: ${missing.map(esc).join(', ')}<small>${isAdmin?'Tippe im Dienstplan auf den Tag und dann auf «Tour erfassen» – Zeiten und Periode werden übernommen.':'Der Admin muss diese Touren im gemeinsamen Katalog erfassen.'}</small></li></ul>`:'')+
+   ([...list].sort((a,b)=>String(a.nr).localeCompare(String(b.nr),'de',{numeric:true})).map(t=>{
      const m=metrics(t);
-     return`<div class="tour"><div><span class="tag">${esc(t.nr)}</span> <span class="tm">${esc(t.start)}–${esc(t.end)}</span></div><button class="btn sm adm-only" data-edit="${esc(t.id)}">Bearbeiten</button><div class="meta">${V[t.valid]||'alle Tage'}${t.from||t.to?` (${t.from?fd(t.from):''}–${t.to?fd(t.to):''})`:''} · Dienstschicht ${dur(m.D)} h · Arbeitszeit ${dur(m.W)} h · ${m.np} Pause(n) · ${m.na} Arbeitsunterbr.${used.get(t.id)?` · ${used.get(t.id)}× im Plan`:''}${t.note?' · '+esc(t.note):''}</div></div>`}).join('')||'<div class="empty"><b>Noch keine Touren</b>Erfasse für jede Tour Beginn, Ende und die Unterbrechungen.</div>');
+     return`<div class="tour"><div><span class="tag">${esc(t.nr)}</span> <span class="tm">${esc(t.start)}–${esc(t.end)}</span></div><button class="btn sm adm-only" data-edit="${esc(t.id)}">Bearbeiten</button><div class="meta">${V[t.valid]||'alle Tage'} · Dienstschicht ${dur(m.D)} h · Arbeitszeit ${dur(m.W)} h · ${m.np} Pause(n) · ${m.na} Arbeitsunterbr.${used.get(t.id)?` · ${used.get(t.id)}× im Plan`:''}${t.note?' · '+esc(t.note):''}</div></div>`}).join('')||'<div class="empty"><b>Keine Touren in dieser Periode</b>Mit «+ Tour» erfassen oder mit «Touren laden» eine Datei übernehmen.</div>');
 }
+$('#perSel').addEventListener('change',e=>{perSel=e.target.value;renderTours()});
+const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())};
 const fd=d=>{const[y,m,dd]=d.split('-');return +dd+'.'+(+m)+'.'+y.slice(2)};
 function metrics(t){
   const s=toMin(t.start),D=((toMin(t.end)-s+1439)%1440)+1,p=placeBreaks(t,0,s,s+D);
@@ -441,7 +460,7 @@ function drawTour(){
   $('#pane').innerHTML=`<h2>${isNew?'Tour erfassen':'Tour '+esc(t.nr)}</h2>
   <div class="g2"><label>Tour-Nr.<input class="in" id="tNr" value="${esc(t.nr)}" autocomplete="off"></label>
   <label>Gültig<select class="in" id="tVal">${[['all','alle Tage'],['wd','Mo–Fr'],['sa','Samstag'],['su','So/Feiertag']].map(([v,l])=>`<option value="${v}"${t.valid===v?' selected':''}>${l}</option>`).join('')}</select></label>
-  <label>Gültig ab<input class="in" type="date" id="tFr" value="${esc(t.from||'')}"></label><label>Gültig bis<input class="in" type="date" id="tTo" value="${esc(t.to||'')}"></label>
+  <label style="grid-column:1/-1">Fahrplanperiode<select class="in" id="tPer">${S.periods.map(p=>`<option value="${esc(p.id)}"${t.pid===p.id?' selected':''}>${esc(p.name)} (${perRange(p)})</option>`).join('')}<option value=""${!t.pid||!S.periods.some(p=>p.id===t.pid)?' selected':''}>Ohne Periode</option></select></label>
   <label>Beginn<input class="in" type="time" id="tSt" value="${esc(t.start)}"></label><label>Ende<input class="in" type="time" id="tEn" value="${esc(t.end)}"></label></div>
   <label style="display:block;margin-bottom:6px">Unterbrechungen</label><div id="brks">${t.breaks.map((b,i)=>`<div class="brk"><label>von<input class="in" type="time" data-b="${i}" data-k="f" value="${esc(b.f)}"></label><label>bis<input class="in" type="time" data-b="${i}" data-k="t" value="${esc(b.t)}"></label><button class="x" data-rm="${i}" aria-label="Entfernen">×</button><div class="k" id="k${i}"></div></div>`).join('')}</div>
   <button class="btn sm" id="addB">+ Unterbrechung</button>
@@ -450,7 +469,7 @@ function drawTour(){
   <div class="acts"><span>${isNew?'':delArm?`<span class="ask" style="margin:0">Tour wirklich löschen? <button class="btn sm red" id="tDelY">Ja</button><button class="btn sm" id="tDelN">Nein</button></span>`:`<button class="btn sm red" id="tDel">Löschen</button>`}</span><span style="display:flex;gap:8px"><button class="btn" id="tCan">Abbrechen</button><button class="btn pri" id="tSave">Speichern</button></span></div>`;
   calc();
 }
-function readTour(){edit.nr=$('#tNr').value.trim();edit.valid=$('#tVal').value;edit.start=$('#tSt').value;edit.end=$('#tEn').value;edit.note=$('#tNote').value.trim();edit.from=$('#tFr').value;edit.to=$('#tTo').value;$$('[data-b]').forEach(i=>edit.breaks[+i.dataset.b][i.dataset.k]=i.value)}
+function readTour(){edit.nr=$('#tNr').value.trim();edit.valid=$('#tVal').value;edit.start=$('#tSt').value;edit.end=$('#tEn').value;edit.note=$('#tNote').value.trim();edit.pid=$('#tPer').value;$$('[data-b]').forEach(i=>edit.breaks[+i.dataset.b][i.dataset.k]=i.value)}
 function calc(){
   readTour();const t=edit;if(!t.start||!t.end){$('#calc').innerHTML='<div style="grid-column:1/-1">Beginn und Ende eingeben</div>';return}
   t.breaks.forEach((b,i)=>{const el=$('#k'+i);if(!el)return;if(!b.f||!b.t){el.textContent='';return}const len=(toMin(b.t)-toMin(b.f)+1440)%1440,k=kind(len);el.textContent=`${len} Min. · ${k==='P'?'Pause':k==='AU'?'Arbeitsunterbrechung (zählt als Arbeitszeit)':'kurze Unterbrechung (Arbeitszeit)'}`});
@@ -458,9 +477,9 @@ function calc(){
   const flag=(v,lim)=>v>lim?` style="color:var(--red)"`:'';
   $('#calc').innerHTML=`<div><span>Dienstschicht</span><b${flag(m.D,st.maxShift*60)}>${dur(m.D)}</b></div><div><span>Arbeitszeit</span><b${flag(m.W,st.maxWork*60)}>${dur(m.W)}</b></div><div><span>Längster Block</span><b${flag(m.cont,st.maxCont*60)}>${dur(m.cont)}</b></div>${m.lost?'<div style="grid-column:1/-1;color:var(--red);font-size:14px">Eine Unterbrechung liegt ausserhalb der Dienstzeit</div>':''}`;
 }
-$('#pane').addEventListener('input',e=>{if(e.target.matches('input,select'))calc()});
+$('#pane').addEventListener('input',e=>{if($('#tNr')&&e.target.matches('input,select'))calc()});
 $('#pane').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b||!$('#tNr'))return;
   if(b.id==='addB'){readTour();edit.breaks.push({f:'',t:''});drawTour();$$('[data-k="f"]').at(-1)?.focus()}
   else if(b.dataset.rm!=null){readTour();edit.breaks.splice(+b.dataset.rm,1);drawTour()}
   else if(b.id==='tCan'){$('#sheet').hidden=true}
@@ -469,16 +488,41 @@ $('#pane').addEventListener('click',e=>{
   else if(b.id==='tDelY'){S.tours=S.tours.filter(x=>x.id!==edit.id);save('tours');$('#sheet').hidden=true;render();toast('Tour gelöscht')}
   else if(b.id==='tSave'){readTour();if(!edit.nr||!edit.start||!edit.end){toast('Tour-Nr., Beginn und Ende angeben');return}
     edit.breaks=edit.breaks.filter(x=>x.f&&x.t).sort((a,c)=>((toMin(a.f)-toMin(edit.start)+1440)%1440)-((toMin(c.f)-toMin(edit.start)+1440)%1440));
-    const i=S.tours.findIndex(x=>x.id===edit.id);i<0?S.tours.push(edit):S.tours[i]=edit;save('tours');$('#sheet').hidden=true;render();toast('Tour '+edit.nr+' gespeichert')}
+    const i=S.tours.findIndex(x=>x.id===edit.id);i<0?S.tours.push(edit):S.tours[i]=edit;perSel=edit.pid||'_none';save('tours');$('#sheet').hidden=true;render();toast('Tour '+edit.nr+' gespeichert')}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
+let pEdit=null,pDel=false;
+function openPer(p){pEdit={...p};pDel=false;drawPer();$('#sheet').hidden=false}
+function drawPer(){const p=pEdit,isNew=!S.periods.some(x=>x.id===p.id),n=S.tours.filter(t=>t.pid===p.id).length;
+  $('#pane').innerHTML=`<h2>${isNew?'Neue Fahrplanperiode':'Periode bearbeiten'}</h2>
+  <label>Name<input class="in" id="pName" value="${esc(p.name)}" placeholder="z. B. Fahrplan 2027" autocomplete="off"></label>
+  <div class="g2" style="margin-top:10px"><label>Gültig ab<input class="in" type="date" id="pFrom" value="${esc(p.from)}"></label><label>Gültig bis<input class="in" type="date" id="pTo" value="${esc(p.to)}"></label></div>
+  <p class="note">Leeres Datum = offen. Überschneiden sich Perioden, gilt die mit dem späteren Beginn.</p><p class="note" id="pWarn" style="color:var(--red)"></p>
+  <div class="acts"><span>${isNew?'':pDel?`<span class="ask" style="margin:0">${n?'Periode und '+n+' Touren':'Periode'} löschen? <button class="btn sm red" id="pDelY">Ja</button><button class="btn sm" id="pDelN">Nein</button></span>`:'<button class="btn sm red" id="pDel">Löschen</button>'}</span><span style="display:flex;gap:8px"><button class="btn" id="tCan">Abbrechen</button><button class="btn pri" id="pSave">Speichern</button></span></div>`;perWarn()}
+function readPer(){pEdit.name=$('#pName').value.trim();pEdit.from=$('#pFrom').value;pEdit.to=$('#pTo').value}
+function perWarn(){readPer();const p=pEdit,o=S.periods.filter(x=>x.id!==p.id&&(!p.to||!x.from||x.from<=p.to)&&(!x.to||!p.from||p.from<=x.to));$('#pWarn').textContent=p.from&&p.to&&p.from>p.to?'«Gültig bis» liegt vor «Gültig ab».':o.length?'Überschneidet sich mit: '+o.map(x=>x.name).join(', '):''}
+$('#newPer').onclick=()=>{const last=[...S.periods].sort((a,b)=>(a.to||'')<(b.to||'')?-1:1).at(-1);let f='';if(last&&last.to){const d=new Date(last.to+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);f=d.toISOString().slice(0,10)}openPer({id:'p'+newId().slice(1),name:'',from:f,to:''})};
+$('#pers').addEventListener('click',e=>{const b=e.target.closest('[data-pedit]');if(b){const p=S.periods.find(x=>x.id===b.dataset.pedit);if(p)openPer(p)}});
+$('#pane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!pEdit||!$('#pName'))return;
+  if(b.id==='tCan'){$('#sheet').hidden=true;return}
+  if(b.id==='pDel'){readPer();pDel=true;drawPer()}else if(b.id==='pDelN'){readPer();pDel=false;drawPer()}
+  else if(b.id==='pDelY'){S.periods=S.periods.filter(x=>x.id!==pEdit.id);S.tours=S.tours.filter(t=>t.pid!==pEdit.id);perSel='';save('tours');$('#sheet').hidden=true;render();toast('Periode gelöscht')}
+  else if(b.id==='pSave'){readPer();if(!pEdit.name)return toast('Name angeben');if(pEdit.from&&pEdit.to&&pEdit.from>pEdit.to)return toast('Datum prüfen');const i=S.periods.findIndex(x=>x.id===pEdit.id);i<0?S.periods.push({...pEdit}):S.periods[i]={...pEdit};perSel=pEdit.id;save('tours');$('#sheet').hidden=true;render();toast('Periode «'+pEdit.name+'» gespeichert')}});
+$('#pane').addEventListener('input',e=>{if(pEdit&&$('#pName'))perWarn()});
+function importTours(list){
+  if(!isAdmin)return;if(perSel==='_none'||!S.periods.some(p=>p.id===perSel)){toast('Zuerst eine Fahrplanperiode anlegen und auswählen');return}
+  const add=list.filter(t=>t&&t.nr&&t.start&&t.end).map(t=>({...t,id:newId(),pid:perSel,from:'',to:''}));
+  S.tours=S.tours.filter(t=>!(t.pid===perSel&&add.some(a=>norm(a.nr)===norm(t.nr)&&a.valid===t.valid))).concat(add);
+  save('tours');render();toast(add.length+' Touren in «'+perName(perSel)+'» geladen');
+}
+$('#tFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());const l=Array.isArray(o)?o:o.tours;if(!Array.isArray(l))throw 0;importTours(l)}catch{toast('Keine gültige Tourendatei')}});
 const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ---------- Regeln ---------- */
 function renderRules(){
   $('#sets').innerHTML=SETS.map(([k,l])=>`<label>${l}<input class="in" type="number" inputmode="decimal" step="any" data-s="${k}" value="${esc(S.set[k])}"></label>`).join('');
   $$('[data-c]').forEach(i=>i.value=S.set[i.dataset.c]);$('#auBreaks').checked=!!S.set.auBreaks;
-  $$('#v-rules [data-s],#v-rules [data-c],#auBreaks').forEach(i=>i.disabled=!isAdmin);$('#period').disabled=!isAdmin;
+  $$('#v-rules [data-s],#v-rules [data-c],#auBreaks').forEach(i=>i.disabled=!isAdmin);
   const s=S.set;
   $('#ruleList').innerHTML=[
    ['AZG Art. 6',`Dienstschicht max. ${s.maxShift} h; über ${s.avgShift} h nur einmal zwischen zwei Ruhetagen; Ø 28 Tage max. ${s.avgShift} h`],
@@ -501,18 +545,18 @@ $('#resetSet').onclick=()=>{S.set={...DEF};save('settings');renderRules();render
 $('#clrPlan').onclick=()=>{$('#clrAsk').hidden=false};
 $('#clrNo').onclick=()=>{$('#clrAsk').hidden=true};
 $('#clrYes').onclick=()=>{$('#clrAsk').hidden=true;S.events=[];S.holidays=[];S.file='';save('plan');render();toast('Dienstplan geleert')};
-$('#bkOut').onclick=async()=>{const t=JSON.stringify({v:1,tours:S.tours,set:S.set,period:S.period,events:S.events,holidays:S.holidays});const a=$('#bkTxt');a.hidden=false;a.value=t;$('#bkGo').hidden=true;try{await navigator.clipboard.writeText(t);toast('Sicherung kopiert – z. B. in Notizen einfügen')}catch{a.select();toast('Text markiert – bitte kopieren')}};
+$('#bkOut').onclick=async()=>{const t=JSON.stringify({v:2,periods:S.periods,tours:S.tours,set:S.set,events:S.events,holidays:S.holidays});const a=$('#bkTxt');a.hidden=false;a.value=t;$('#bkGo').hidden=true;try{await navigator.clipboard.writeText(t);toast('Sicherung kopiert – z. B. in Notizen einfügen')}catch{a.select();toast('Text markiert – bitte kopieren')}};
 $('#bkIn').onclick=()=>{const a=$('#bkTxt');a.hidden=false;a.value='';a.placeholder='Sicherung hier einfügen';$('#bkGo').hidden=false;a.focus()};
-function loadBackup(txt){try{const o=JSON.parse(txt);if(!Array.isArray(o.tours)&&!Array.isArray(o.events))throw 0;o.tours=o.tours||[];if(isAdmin){S.tours=o.tours.map(t=>({...t,id:t.id||newId()}));if(o.set)S.set={...DEF,...o.set};if(o.period)S.period=String(o.period);save('tours');save('settings')}if(Array.isArray(o.events)){S.events=o.events;S.holidays=Array.isArray(o.holidays)?o.holidays:S.holidays;save('plan')}renderRules();render();$('#bkGo').hidden=true;$('#bkTxt').hidden=true;toast(isAdmin&&o.tours.length?o.tours.length+' Touren übernommen':'Sicherung übernommen')}catch{toast('Das ist keine gültige Sicherung')}}
+function loadBackup(txt){try{const o=JSON.parse(txt);if(!Array.isArray(o.tours)&&!Array.isArray(o.events))throw 0;o.tours=o.tours||[];if(isAdmin&&Array.isArray(o.periods)){S.periods=o.periods;S.tours=o.tours.map(t=>({...t,id:t.id||newId()}));if(o.set)S.set={...DEF,...o.set};save('tours');save('settings')}else if(isAdmin&&o.tours.length){importTours(o.tours);if(!Array.isArray(o.events))return}if(Array.isArray(o.events)){S.events=o.events;S.holidays=Array.isArray(o.holidays)?o.holidays:S.holidays;save('plan')}renderRules();render();$('#bkGo').hidden=true;$('#bkTxt').hidden=true;toast(isAdmin&&o.tours.length?o.tours.length+' Touren übernommen':'Sicherung übernommen')}catch{toast('Das ist keine gültige Sicherung')}}
 $('#bkGo').onclick=()=>loadBackup($('#bkTxt').value);
 $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)loadBackup(await f.text());e.target.value=''});
 
 /* ---------- Speicher (Firebase) ---------- */
 const CFG=window.AZG_CONFIG||{},ADMIN=String(CFG.adminEmail||'').trim().toLowerCase(),FBV='13.2.0';
 let FB=null,fs=null,auth=null,user=null,isAdmin=false,unsubs=[];
-const DOCS={tours:()=>({list:S.tours,period:S.period}),settings:()=>({v:2,set:S.set}),plan:()=>({events:S.events,holidays:S.holidays,file:S.file,imported:S.imported})};
+const DOCS={tours:()=>({list:S.tours,periods:S.periods}),settings:()=>({v:2,set:S.set}),plan:()=>({events:S.events,holidays:S.holidays,file:S.file,imported:S.imported})};
 const dpath=k=>k==='plan'?['users',user.uid,'data','plan']:['shared',k];
-function apply(k,o){if(!o)return;if(k==='tours'){S.tours=Array.isArray(o.list)?o.list:[];S.period=String(o.period||'')}if(k==='settings')S.set={...DEF,...(o.set||{})};if(k==='plan'){S.events=Array.isArray(o.events)?o.events:[];S.holidays=Array.isArray(o.holidays)?o.holidays:[];S.file=o.file||'';S.imported=o.imported||''}}
+function apply(k,o){if(!o)return;if(k==='tours'){S.tours=Array.isArray(o.list)?o.list:[];S.periods=Array.isArray(o.periods)?o.periods:[];if(!Array.isArray(o.periods)&&S.tours.length){S.periods=[{id:'p-legacy',name:String(o.period||'Bisherige Touren'),from:'',to:''}];S.tours.forEach(t=>{if(!t.pid)t.pid='p-legacy'});if(isAdmin)setTimeout(()=>save('tours'),0)}}if(k==='settings')S.set={...DEF,...(o.set||{})};if(k==='plan'){S.events=Array.isArray(o.events)?o.events:[];S.holidays=Array.isArray(o.holidays)?o.holidays:[];S.file=o.file||'';S.imported=o.imported||''}}
 const chain={},dirty={};
 function save(k){
   if(!fs||!user||(k!=='plan'&&!isAdmin))return;dirty[k]=true;const u=user;
@@ -544,7 +588,7 @@ $('#gate').addEventListener('click',async e=>{
     else if(b.id==='gOut'){await FB.signOut(auth)}
   }catch(x){er(aerr(x))}
 });
-function resetState(){clearTimeout(idleT);$('#hdrOut').hidden=true;unsubs.forEach(f=>f());unsubs=[];user=null;isAdmin=false;S={tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};open.clear()}
+function resetState(){clearTimeout(idleT);$('#hdrOut').hidden=true;unsubs.forEach(f=>f());unsubs=[];user=null;isAdmin=false;S={periods:[],tours:[],events:[],holidays:[],set:{...DEF},period:'',file:'',imported:''};open.clear();perSel=''}
 async function enter(u){
   resetState();
   if(!u){let lm='';try{lm=localStorage.getItem('azg_mail')||''}catch{}gate('login',lm);render();return}
@@ -591,7 +635,7 @@ function exportRows(){
 }
 const HEAD=['Datum','Tour','Ort','Zeit','Dienst-\nschicht','Arbeits-\nzeit','Pausen','Arbeits-\nunterbr.','Längster\nBlock','Ruhe-\nschicht','Nacht','Status','Hinweise'];
 const pdfTxt=v=>String(v).replace(/≥/g,'>=').replace(/−/g,'-').replace(/′/g,"'").replace(/⁺¹/g,' (+1)').replace(/[^\x00-\xff–—‘’“”„…‹›€]/g,'');
-function exTitle(rows){const a=rows[0]?.c[0]||'',b=rows.at(-1)?.c[0]||'';return{t:'Dienstplan '+(S.period?S.period+' – ':'')+(user?user.email:''),sub:`${a} bis ${b} · ${rows.length} Dienste · ${rows.filter(r=>r.lv==='e').length} mit Verstoss · ${rows.filter(r=>r.lv==='w').length} zu prüfen · erstellt ${new Date().toLocaleString('de-CH')}`}}
+function exTitle(rows){const a=rows[0]?.c[0]||'',b=rows.at(-1)?.c[0]||'';const pn=[...new Set(R.sh.map(s=>periodFor(s.d)).filter(Boolean).map(p=>p.name))].join(', ');return{t:'Dienstplan '+(pn?pn+' – ':'')+(user?user.email:''),sub:`${a} bis ${b} · ${rows.length} Dienste · ${rows.filter(r=>r.lv==='e').length} mit Verstoss · ${rows.filter(r=>r.lv==='w').length} zu prüfen · erstellt ${new Date().toLocaleString('de-CH')}`}}
 function exInfo(){const n=exportRows();$('#exInfo').textContent=n.length?n.length+' Dienste im Zeitraum':'Keine Dienste im Zeitraum';}
 function prepExport(){
   if(R&&!$('#exFrom').value){const d=R.list.filter(x=>x.shifts.length);if(d.length){$('#exFrom').value=d[0].d;$('#exTo').value=d.at(-1).d}}
@@ -642,12 +686,11 @@ $$('.chip').forEach(c=>c.onclick=()=>{filter=c.dataset.f;$$('.chip').forEach(x=>
 $('#days').addEventListener('click',e=>{
   const tb=e.target.closest('[data-tour]');
   if(tb){const nr=tb.dataset.tour,ex=R.sh.find(s=>s.d===tb.dataset.d&&s.code===nr);
-    if(ex&&ex.tour)openTour(ex.tour);else{const w=new Date(tb.dataset.d+'T00:00:00Z').getUTCDay();openTour({id:newId(),nr,valid:S.tours.some(t=>norm(t.nr)===norm(nr))?(w===0?'su':w===6?'sa':'wd'):'all',start:tb.dataset.st,end:tb.dataset.en,breaks:[{f:'',t:''}],note:''})}return}
+    if(ex&&ex.tour)openTour(ex.tour);else{const w=new Date(tb.dataset.d+'T00:00:00Z').getUTCDay();openTour({id:newId(),pid:(periodFor(tb.dataset.d)||{}).id||'',nr,valid:S.tours.some(t=>norm(t.nr)===norm(nr)&&t.pid===((periodFor(tb.dataset.d)||{}).id||''))?(w===0?'su':w===6?'sa':'wd'):'all',start:tb.dataset.st,end:tb.dataset.en,breaks:[{f:'',t:''}],note:''})}return}
   const r=e.target.closest('[data-day]');if(!r)return;const d=r.dataset.day;open.has(d)?open.delete(d):open.add(d);render();
 });
 $('#tours').addEventListener('click',e=>{if(e.target.id==='preGo'){const add=PRESET.filter(p=>!S.tours.some(t=>t.src===p.src&&t.nr===p.nr)).map(p=>({...JSON.parse(JSON.stringify(p)),id:newId()}));S.tours.push(...add);save('tours');render();toast(add.length+' Touren übernommen');return}const b=e.target.closest('[data-edit]');if(b){const t=S.tours.find(x=>x.id===b.dataset.edit);if(t)openTour(t)}});
-$('#newTour').onclick=()=>openTour({id:newId(),nr:'',valid:'all',start:'',end:'',breaks:[{f:'',t:''}],note:''});
-let pT;$('#period').addEventListener('input',e=>{S.period=e.target.value;clearTimeout(pT);pT=setTimeout(()=>{save('settings');$('#sub').textContent=(S.period||'Dienstplan importieren und prüfen')+(S.file?' · '+S.file:'')},600)});
+$('#newTour').onclick=()=>openTour({id:newId(),pid:perSel==='_none'?'':perSel,nr:'',valid:'all',start:'',end:'',breaks:[{f:'',t:''}],note:''});
 
 render();
 
