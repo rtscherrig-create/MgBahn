@@ -38,7 +38,7 @@ header h1 small{display:block;font:500 14px/1.3 Barlow,sans-serif;color:var(--mu
 main{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
 .view[hidden]{display:none}
 body:not(.adm) .adm-only{display:none!important}
-#gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}#gate[hidden]{display:none}#gate .box{width:min(420px,100%)}#gate h2{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0 0 6px}#gate p{color:var(--mut);margin:0 0 16px}#gate .in{margin-bottom:10px}#gate .btn{width:100%;margin-top:8px}#gate .err{color:var(--red);font-weight:600;min-height:1.5em}
+#gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}#gate[hidden]{display:none}#gate .box{width:min(420px,100%)}#gate h2{font:700 40px/1 "Barlow Condensed",sans-serif;margin:0 0 6px}#gate p{color:var(--mut);margin:0 0 16px}#gate .in{margin-bottom:10px}#gate .btn{width:100%;margin-top:8px}#gate .err{color:var(--red);font-weight:600;min-height:1.5em}#gate .err.ok{color:var(--grn)}
 </style>
 <header>
   <h1>AZG-Check<small id="sub">Dienstplan importieren und prüfen</small></h1>
@@ -168,7 +168,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
 nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);z-index:10}
 nav button{min-height:60px;border:0;background:none;font-weight:600;color:var(--mut);font-size:15px}
 nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--red)}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;max-width:90vw}
 .toast[hidden]{display:none}
 </style>
 <nav>
@@ -503,27 +503,27 @@ function save(k){
   if(!fs||!user||(k!=='plan'&&!isAdmin))return;dirty[k]=true;const u=user;
   chain[k]=(chain[k]||Promise.resolve()).then(async()=>{if(!dirty[k]||u!==user)return;dirty[k]=false;try{await FB.setDoc(FB.doc(fs,...dpath(k)),JSON.parse(JSON.stringify(DOCS[k]())))}catch(e){toast('Speichern fehlgeschlagen ('+(e&&e.code||'Fehler')+')')}});
 }
-function gate(mode,info){
+function gate(mode,info,code){
   const g=$('#gate'),B=$('#gbox');document.body.classList.remove('adm');
   if(!mode){g.hidden=true;return}g.hidden=false;
   const H={
     setup:`<h2>AZG-Check</h2><p>Die App ist noch nicht eingerichtet: In <b>config.js</b> fehlen die Firebase-Angaben und die Admin-E-Mail.</p>`,
     login:`<h2>AZG-Check</h2><p>Anmelden mit deiner E-Mail-Adresse.</p><input class="in" id="gMail" type="email" autocomplete="username" placeholder="E-Mail" value="${esc(info||'')}"><input class="in" id="gPw" type="password" autocomplete="current-password" placeholder="Passwort (mind. 8 Zeichen)"><div class="err" id="gErr"></div><button class="btn pri" id="gIn">Anmelden</button><button class="btn" id="gNew">Erstes Mal: Konto aktivieren</button><button class="btn" id="gRes" style="border:0;background:none;color:var(--mut)">Passwort vergessen</button>`,
     verify:`<h2>E-Mail bestätigen</h2><p>Wir haben einen Link an <b>${esc(info)}</b> geschickt. Öffne ihn (auch im Spam-Ordner nachsehen) und tippe dann unten.</p><div class="err" id="gErr"></div><button class="btn pri" id="gChk">Ich habe bestätigt</button><button class="btn" id="gSend">Link erneut senden</button><button class="btn" id="gOut">Abmelden</button>`,
-    denied:`<h2>Kein Zugang</h2><p><b>${esc(info)}</b> ist nicht freigeschaltet. Bitte den Admin bitten, dich einzuladen.</p><button class="btn" id="gChk2">Erneut prüfen</button><button class="btn" id="gOut">Abmelden</button>`,
+    denied:code?`<h2>Kein Zugang</h2><p>Die Datenbank hat den Zugriff für <b>${esc(info)}</b> abgelehnt (${esc(code)}). Bitte abmelden und neu anmelden. Hilft das nicht, den Admin informieren.</p><button class="btn" id="gChk2">Erneut prüfen</button><button class="btn" id="gOut">Abmelden</button>`:`<h2>Kein Zugang</h2><p><b>${esc(info)}</b> ist nicht freigeschaltet. Bitte den Admin bitten, dich mit genau dieser Adresse einzuladen.</p><button class="btn" id="gChk2">Erneut prüfen</button><button class="btn" id="gOut">Abmelden</button>`,
     fail:`<h2>Keine Verbindung</h2><p>Firebase konnte nicht geladen werden. Internetverbindung prüfen und neu laden.</p>`
   };B.innerHTML=H[mode];if(mode==='login'&&idleMsg){idleMsg=false;const x=$('#gErr');if(x)x.textContent='Nach 5 Minuten ohne Aktivität abgemeldet'}
 }
 const AERR={'auth/invalid-credential':'E-Mail oder Passwort falsch','auth/wrong-password':'E-Mail oder Passwort falsch','auth/user-not-found':'E-Mail oder Passwort falsch','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte anmelden','auth/weak-password':'Passwort zu kurz (mind. 8 Zeichen)','auth/invalid-email':'Ungültige E-Mail-Adresse','auth/too-many-requests':'Zu viele Versuche – bitte später nochmals','auth/network-request-failed':'Keine Internetverbindung'};
 const aerr=e=>AERR[e&&e.code]||('Fehler: '+(e&&e.code||e));
 $('#gate').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b||!FB)return;const er=t=>{const x=$('#gErr');if(x)x.textContent=t};
+  const b=e.target.closest('button');if(!b||!FB)return;const er=t=>{const x=$('#gErr');if(x){x.classList.remove('ok');x.textContent=t}};
   const mail=()=>($('#gMail')?.value||'').trim(),pw=()=>$('#gPw')?.value||'';
   try{
     if(['gIn','gNew','gChk','gChk2'].includes(b.id))stamp();
     if(b.id==='gIn'){er('');await FB.signInWithEmailAndPassword(auth,mail(),pw())}
     else if(b.id==='gNew'){er('');if(pw().length<8)return er('Passwort mit mind. 8 Zeichen wählen');const c=await FB.createUserWithEmailAndPassword(auth,mail(),pw());await FB.sendEmailVerification(c.user)}
-    else if(b.id==='gRes'){if(!mail())return er('Zuerst E-Mail eingeben');await FB.sendPasswordResetEmail(auth,mail());er('');toast('Link zum Zurücksetzen gesendet')}
+    else if(b.id==='gRes'){if(!mail())return er('Zuerst oben die E-Mail-Adresse eingeben');await FB.sendPasswordResetEmail(auth,mail());const x=$('#gErr');x.classList.add('ok');x.textContent='E-Mail zum Zurücksetzen an '+mail()+' gesendet. Link öffnen, neues Passwort wählen und hier anmelden. Auch im Spam-Ordner nachsehen.'}
     else if(b.id==='gSend'){await FB.sendEmailVerification(auth.currentUser);toast('Link gesendet')}
     else if(b.id==='gChk'||b.id==='gChk2'){await auth.currentUser.reload();await auth.currentUser.getIdToken(true);enter(auth.currentUser)}
     else if(b.id==='gOut'){await FB.signOut(auth)}
@@ -536,7 +536,9 @@ async function enter(u){
   try{localStorage.setItem('azg_mail',u.email||'')}catch{}
   if(!u.emailVerified){gate('verify',u.email);return}
   const em=String(u.email||'').toLowerCase();
-  if(em!==ADMIN){try{const m=await FB.getDoc(FB.doc(fs,'members',em));if(!m.exists()){gate('denied',em);return}}catch{gate('denied',em);return}}
+  try{const tr=await u.getIdTokenResult();if(!tr.claims.email_verified)await u.getIdToken(true)}catch{}
+  if(em!==ADMIN){let ok=false,code='';for(let i=0;i<2&&!ok;i++){try{const m=await FB.getDoc(FB.doc(fs,'members',em));if(!m.exists()){gate('denied',em);return}ok=true}catch(x){code=x&&x.code||'Fehler';try{await u.getIdToken(true)}catch{}}}
+    if(!ok){gate('denied',em,code);return}}
   if(Date.now()-lastAct()>IDLE){idleMsg=true;await FB.signOut(auth);return}
   user=u;isAdmin=em===ADMIN;gate(null);$('#hdrOut').hidden=false;lastW=0;touch();document.body.classList.toggle('adm',isAdmin);
   for(const k of Object.keys(DOCS))unsubs.push(FB.onSnapshot(FB.doc(fs,...dpath(k)),sn=>{if(sn.metadata.hasPendingWrites)return;if(sn.exists())apply(k,sn.data());render();renderRules()},()=>toast('Daten nicht erreichbar')));
