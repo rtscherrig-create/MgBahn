@@ -97,6 +97,7 @@ body:not(.adm) .adm-only{display:none!important}
 .iss li{padding:8px 10px;border-radius:8px;background:var(--pl);font-size:15px;line-height:1.35}
 .iss li.e{border-left:4px solid var(--red)}.iss li.w{border-left:4px solid var(--yel)}.iss li.i{border-left:4px solid var(--ln)}
 .iss small{display:block;color:var(--mut);font-size:13px}
+.iss b.ok{color:var(--grn)}.iss b.bad{color:var(--red)}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 14px;margin:0 0 10px}
 .kv div span{display:block;font-size:13px;color:var(--mut)}.kv div b{font:700 19px/1.1 "Barlow Condensed",sans-serif}
 .note{font-size:14px;color:var(--mut);margin:0 0 8px}
@@ -163,7 +164,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   </div>
   <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
   <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
-  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:35 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:55 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
@@ -385,12 +386,12 @@ function analyze(){
     const b=slot[c.blk]||(slot[c.blk]={ord:null,ex:null});
     const nx=regRest.slice(i,i+4),comp=nx.length===4?nx.reduce((a,x)=>a+x.rest,0)/4:null;
     const nxTxt=nx.slice(1).map(x=>dw(x.d)+' '+dur(x.rest)+' h').join(', ');
-    const compTxt=comp==null?'Kompensation (Ø mit den nächsten 3 Ruheschichten ≥ '+st.restAvg+' h) noch nicht prüfbar':comp>=st.restAvg*H?`kompensiert (Ø mit ${nxTxt}: **${dur(comp)} h**)`:'';
+    const compTxt=comp==null?'Kompensation (Ø mit den nächsten 3 Ruheschichten ≥ '+st.restAvg+' h) noch nicht prüfbar':comp>=st.restAvg*H?`kompensiert mit ${nxTxt}: [[ok:Gesamt Ø ${dur(comp)} h]]`:'';
     const R=`Ruheschicht ${dur(g)} h${after(c)}`;
     if(g<st.restEx*H){I('e','AZG Art. 8 / AZGV Art. 18',`${R} – auch ausnahmsweise mind. ${st.restEx} h`);return}
     if(g>=st.restMin*H&&!b.ord){b.ord=c;I('i','AZG Art. 8',`${R} – ordentliche Verkürzung auf mind. ${st.restMin} h (einmal zwischen zwei Ruhetagen zulässig)`);return}
     if(!b.ex){b.ex=c;
-      if(comp!=null&&comp<st.restAvg*H){I('e','AZGV Art. 18 Abs. 6',`${R} – ausserordentliche Verkürzung nicht kompensiert: Ø mit ${nxTxt} nur **${dur(comp)} h** (mind. ${st.restAvg} h)`);return}
+      if(comp!=null&&comp<st.restAvg*H){I('e','AZGV Art. 18 Abs. 6',`${R} – ausserordentliche Verkürzung nicht kompensiert mit ${nxTxt}: [[bad:Gesamt Ø ${dur(comp)} h]] (mind. ${st.restAvg} h)`);return}
       I('w','AZG Art. 8 / AZGV Art. 18',`${R} – zulässig als ausserordentliche Verkürzung (einmal zwischen zwei Ruhetagen, z. B. Dienstwechsel, nach Vereinbarung)${b.ord?'; ordentliche Verkürzung bereits am '+dw(b.ord.d)+' ('+dur(b.ord.rest)+' h)':''}; ${compTxt}`);return}
     I('e','AZG Art. 8',`${R} – zwischen diesen zwei Ruhetagen bereits genutzt: ordentliche Verkürzung am ${dw(b.ord.d)} (${dur(b.ord.rest)} h) und ausserordentliche am ${dw(b.ex.d)} (${dur(b.ex.rest)} h)`);
   });
@@ -399,10 +400,10 @@ function analyze(){
     const di=dIdx(c.d),full=di-27>=i0,lvl=full?'e':'w',suf=full?'':' (Basis: weniger als 28 Tage Daten)';
     const win=sh.filter(x=>{const k=dIdx(x.d);return k<=di&&k>di-28});
     const aD=win.reduce((a,x)=>a+x.D,0)/win.length;
-    if(aD>st.avgShift*H)c.iss.push([lvl,'AZG Art. 6',`Ø Dienstschicht über 28 Tage **${dur(aD)} h** – max. ${st.avgShift} h${suf}`]);
+    if(aD>st.avgShift*H)c.iss.push([lvl,'AZG Art. 6',`Dienstschicht über 28 Tage: [[bad:Gesamt Ø ${dur(aD)} h]] – max. ${st.avgShift} h${suf}`]);
     const rw=regRest.filter(x=>{const k=dIdx(x.d);return k<=di&&k>di-28});
-    if(rw.length>=3){const aR=rw.reduce((a,x)=>a+x.rest,0)/rw.length;if(aR<st.restAvg*H)c.iss.push([lvl,'AZG Art. 8',`Ø Ruheschicht über 28 Tage (${dw(dStr(Math.max(di-27,i0)))}–${dw(c.d)}) **${dur(aR)} h** – mind. ${st.restAvg} h; kürzeste: ${[...rw].sort((a,b)=>a.rest-b.rest).slice(0,3).map(x=>dw(x.d)+' '+dur(x.rest)+' h').join(', ')}${suf}`])}
-    if(i>=6){const w7=sh.slice(i-6,i+1);if(w7.every(x=>x.W!=null)){const a=w7.reduce((s,x)=>s+x.W,0)/7;if(a>st.avgWork7*H)c.iss.push(['e','AZG Art. 4 Abs. 3',`Ø Arbeitszeit der letzten 7 Arbeitstage **${dur(a)} h** – max. ${st.avgWork7} h`])}}
+    if(rw.length>=3){const aR=rw.reduce((a,x)=>a+x.rest,0)/rw.length;if(aR<st.restAvg*H)c.iss.push([lvl,'AZG Art. 8',`Ø Ruheschicht über 28 Tage (${dw(dStr(Math.max(di-27,i0)))}–${dw(c.d)}): [[bad:Gesamt Ø ${dur(aR)} h]] – mind. ${st.restAvg} h; kürzeste: ${[...rw].sort((a,b)=>a.rest-b.rest).slice(0,3).map(x=>dw(x.d)+' '+dur(x.rest)+' h').join(', ')}${suf}`])}
+    if(i>=6){const w7=sh.slice(i-6,i+1);if(w7.every(x=>x.W!=null)){const a=w7.reduce((s,x)=>s+x.W,0)/7;if(a>st.avgWork7*H)c.iss.push(['e','AZG Art. 4 Abs. 3',`Arbeitszeit der letzten 7 Arbeitstage: [[bad:Gesamt Ø ${dur(a)} h]] – max. ${st.avgWork7} h`])}}
     if(c.night){let r=0;for(let k=i;k>=0&&sh[k].night;k--)r++;if(r>st.nightRow)c.iss.push(['e','AZG Art. 9',`${r}. Nachtdienst in Folge – max. ${st.nightRow}`]);
       const n28=win.filter(x=>x.night).length;if(n28>st.night28)c.iss.push(['e','AZG Art. 9',`${n28} Nachtdienste in 28 Tagen – max. ${st.night28}`])}
   });
@@ -440,7 +441,7 @@ function dayHTML(x){
       if(s.tour&&!s.res)det+=`<p class="note">Umlauf: ${esc(perName(s.tour.pid))} · Variante ${esc(validLab(s.tour))} ${esc(s.tour.start)}–${esc(s.tour.end)}${s.tour.note?' · '+esc(s.tour.note):''}</p>`;
       if(s.br.length)det+=`<p class="note">${s.br.map(b=>`${hm(b.f)}–${hm(b.t)} ${b.k==='P'?'Pause':b.k==='AU'?'Arbeitsunterbr.':'kurz'} (${b.len}′)`).join(' · ')}</p>`;
     }
-    det+='<ul class="iss">'+(x.all.length?x.all.map(i=>`<li class="${i[0]}">${esc(i[2]).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}<small>${esc(i[1])}</small></li>`).join(''):`<li class="i">${x.shifts.length?'Keine Auffälligkeiten':'Kein Dienst'}</li>`)+'</ul>';
+    det+='<ul class="iss">'+(x.all.length?x.all.map(i=>`<li class="${i[0]}">${esc(i[2]).replace(/\[\[(ok|bad):(.+?)\]\]/g,'<b class="$1">$2</b>')}<small>${esc(i[1])}</small></li>`).join(''):`<li class="i">${x.shifts.length?'Keine Auffälligkeiten':'Kein Dienst'}</li>`)+'</ul>';
     for(const s of x.shifts.filter(s=>!s.res))det+=`<button class="btn sm adm-only" data-tour="${esc(s.code)}" data-st="${hm(s.s)}" data-en="${hm(s.e)}" data-d="${x.d}">${s.tour?'Tour '+esc(s.code)+' bearbeiten':'Tour '+esc(s.code)+' erfassen'}</button> `;
     det+='</div>';
   }
@@ -673,13 +674,13 @@ function exportRows(){
     for(const s of x.shifts){
       const iss=[...s.iss,...x.iss];const lv=iss.some(i=>i[0]==='e')?'e':iss.some(i=>i[0]==='w')?'w':'o';
       const br=k=>s.br.filter(b=>b.k===k).map(b=>`${hm(b.f)}–${hm(b.t)} (${b.len}')`).join('\n');
-      const notes=[...iss.map(i=>(i[0]==='e'?'! ':i[0]==='w'?'? ':'')+i[2]+' ['+i[1]+']'),...x.notes.map(n=>'Notiz: '+n),...(x.hol?['Feiertag: '+x.hol]:[])].join('\n');
+      const notes=[...iss.map(i=>(i[0]==='e'?'! ':i[0]==='w'?'? ':'')+i[2].replace(/:? ?\[\[(ok|bad):(.+?)\]\]/g,'\n[[$1:$2]]')+' ['+i[1]+']'),...x.notes.map(n=>'Notiz: '+n),...(x.hol?['Feiertag: '+x.hol]:[])].join('\n');
       rows.push({lv,c:[`${WD[x.w]} ${d}.${m}.${y.slice(2)}`,s.code,s.loc||'',`${hm(s.s)}–${hm(s.e)}${s.e>=(dIdx(x.d)+1)*1440?' (+1)':''}`,dur(s.D),s.W!=null?dur(s.W):'?',s.tour?br('P')||'–':'?',s.tour?br('AU')||'–':'?',s.cont!=null?dur(s.cont):'?',s.rest!=null?dur(s.rest):'–',s.night?'ja':'',ST[lv],notes]});
     }}
   return rows;
 }
 const HEAD=['Datum','Tour','Ort','Zeit','Dienst-\nschicht','Arbeits-\nzeit','Pausen','Arbeits-\nunterbr.','Längster\nBlock','Ruhe-\nschicht','Nacht','Status','Hinweise'];
-const pdfTxt=v=>String(v).replace(/\*\*/g,'').replace(/≥/g,'>=').replace(/−/g,'-').replace(/′/g,"'").replace(/⁺¹/g,' (+1)').replace(/[^\x00-\xff–—‘’“”„…‹›€]/g,'');
+const pdfTxt=v=>String(v).replace(/\[\[(ok|bad):(.+?)\]\]/g,'\u00ab$1\u00bb$2\u00a7').replace(/≥/g,'>=').replace(/−/g,'-').replace(/′/g,"'").replace(/⁺¹/g,' (+1)').replace(/[^\x00-\xff–—‘’“”„…‹›€]/g,'');
 function exTitle(rows){const a=rows[0]?.c[0]||'',b=rows.at(-1)?.c[0]||'';const pn=[...new Set(R.sh.map(s=>periodFor(s.d)).filter(Boolean).map(p=>p.name))].join(', ');return{t:'Dienstplan '+(pn?pn+' – ':'')+(user?user.email:''),sub:`${a} bis ${b} · ${rows.length} Dienste · ${rows.filter(r=>r.lv==='e').length} mit Verstoss · ${rows.filter(r=>r.lv==='w').length} zu prüfen · erstellt ${new Date().toLocaleString('de-CH')}`}}
 function exInfo(){const n=exportRows();$('#exInfo').textContent=n.length?n.length+' Dienste im Zeitraum':'Keine Dienste im Zeitraum';}
 function prepExport(){
@@ -697,6 +698,13 @@ $('#exPdf').onclick=async()=>{
     styles:{fontSize:7,cellPadding:1.2,valign:'top',lineColor:[170,170,170],lineWidth:.1,overflow:'linebreak'},headStyles:{fillColor:[20,20,20],textColor:255,fontSize:7},
     columnStyles:{0:{cellWidth:17},1:{cellWidth:14,fontStyle:'bold'},2:{cellWidth:11},3:{cellWidth:20},4:{cellWidth:12},5:{cellWidth:12},6:{cellWidth:24},7:{cellWidth:24},8:{cellWidth:12},9:{cellWidth:12},10:{cellWidth:9},11:{cellWidth:14},12:{cellWidth:'auto'}},
     didParseCell:d=>{if(d.section==='body'&&d.column.index===11)d.cell.styles.fillColor=fill[rows[d.row.index].lv]},
+    willDrawCell:d=>{if(d.section==='body'&&d.column.index===12){d.cell._lines=d.cell.text;d.cell.text=[]}},
+    didDrawCell:d=>{const L=d.cell._lines;if(d.section!=='body'||d.column.index!==12||!L)return;
+      const fs=d.cell.styles.fontSize,lh=fs/doc.internal.scaleFactor,x=d.cell.x+d.cell.padding('left');let y=d.cell.y+d.cell.padding('top')+lh*0.85;
+      for(const ln of L){const m=ln.match(/^(.*?)\u00ab(ok|bad)\u00bb(.*?)\u00a7(.*)$/);
+        if(m){doc.setTextColor(0);doc.setFont('helvetica','normal');doc.text(m[1],x,y);const w=doc.getTextWidth(m[1]);doc.setFont('helvetica','bold');doc.setTextColor(...(m[2]==='ok'?[12,122,67]:[212,0,26]));doc.text(m[3],x+w,y);const w2=doc.getTextWidth(m[3]);doc.setFont('helvetica','normal');doc.setTextColor(40);if(m[4])doc.text(m[4],x+w+w2,y);doc.setTextColor(0)}
+        else{doc.setTextColor(40);doc.text(ln,x,y)}
+        y+=lh*1.15}},
     didDrawPage:()=>{doc.setFontSize(7);doc.setTextColor(120);doc.text(pdfTxt('AZG-Check · Hilfsmittel, keine Rechtsauskunft · ! = Verstoss, ? = prüfen'),8,205);doc.text('Seite '+doc.internal.getNumberOfPages(),289,205,{align:'right'});doc.setTextColor(0)}});
   const name=`Dienstplan ${rows[0].c[0].split(' ')[1]}-${rows.at(-1).c[0].split(' ')[1]}.pdf`.replace(/[^\w .-]/g,'');
   const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
