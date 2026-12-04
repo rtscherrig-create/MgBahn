@@ -164,7 +164,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   </div>
   <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
   <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
-  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:55 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+  <p class="note" style="margin-top:20px">App-Version 2026-12-04 20:05 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
@@ -707,9 +707,11 @@ $('#exPdf').onclick=async()=>{
         y+=lh*1.15}},
     didDrawPage:()=>{doc.setFontSize(7);doc.setTextColor(120);doc.text(pdfTxt('AZG-Check · Hilfsmittel, keine Rechtsauskunft · ! = Verstoss, ? = prüfen'),8,205);doc.text('Seite '+doc.internal.getNumberOfPages(),289,205,{align:'right'});doc.setTextColor(0)}});
   const name=`Dienstplan ${rows[0].c[0].split(' ')[1]}-${rows.at(-1).c[0].split(' ')[1]}.pdf`.replace(/[^\w .-]/g,'');
-  const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(x){if(x&&x.name==='AbortError')return}
-  const url=URL.createObjectURL(blob);$('#exOut').innerHTML=`<a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" download="${esc(name)}" target="_blank">PDF öffnen</a>`;
+  const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'}),url=URL.createObjectURL(blob);
+  $('#exOut').innerHTML=`<span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" id="exSave" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" download="${esc(name)}">PDF speichern</a><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" target="_blank" rel="noopener">PDF öffnen / drucken</a></span>`;
+  const mobile=matchMedia('(pointer:coarse)').matches;
+  if(mobile){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(x){if(x&&x.name==='AbortError')return}}
+  else{$('#exSave').click();toast('PDF gespeichert (Download-Ordner)')}
 };
 
 const IDLE=5*60e3;let idleT=null,idleMsg=false,lastW=0;
