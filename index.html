@@ -129,7 +129,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
 .pane h2{margin:0 0 12px;font:700 28px/1.05 "Barlow Condensed",sans-serif}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .brk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:6px}
-.brk .k{grid-column:1/-1;font-size:13px;color:var(--mut);margin:-2px 0 6px}
+.brk .k{grid-column:1/-1;font-size:13px;color:var(--mut);margin:-2px 0 10px}
 .x{min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--card);font-size:20px}
 .calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--pl);border-radius:12px;padding:10px;margin:12px 0}
 .calc span{font-size:12px;color:var(--mut);display:block}.calc b{font:700 21px/1 "Barlow Condensed",sans-serif}
@@ -163,7 +163,7 @@ label{font-size:14px;font-weight:600;color:var(--mut)}
   </div>
   <textarea id="bkTxt" class="in adm-only" rows="5" hidden style="margin-top:10px;font-size:13px"></textarea>
   <button class="btn sm pri adm-only" id="bkGo" hidden style="margin-top:8px">Sicherung übernehmen</button>
-  <p class="note" style="margin-top:20px">App-Version 2026-12-04 18:30 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
+  <p class="note" style="margin-top:20px">App-Version 2026-12-04 19:00 · Hilfsmittel, keine Rechtsauskunft. Massgebend sind AZG, AZGV und dein GAV.</p>
 </section>
 <section class="view" id="v-export" hidden>
   <h2 style="font:700 28px/1.05 'Barlow Condensed',sans-serif;margin:18px 0 6px">Dienstplan exportieren</h2>
@@ -284,8 +284,8 @@ function matchTour(e,hol){
 }
 function kind(len){const s=S.set;return len>=s.pauseMin?'P':len>=s.auMin?'AU':'K'}
 function placeBreaks(t,base,s,e){
-  const bs=(t.breaks||[]).map(b=>({o:(toMin(b.f)-toMin(t.start)+1440)%1440,len:(toMin(b.t)-toMin(b.f)+1440)%1440})).filter(b=>b.len);
-  const mk=f0=>bs.map(b=>{const f=f0+b.o;return{f,t:f+b.len,len:b.len,k:kind(b.len)}});
+  const bs=(t.breaks||[]).map(b=>({o:(toMin(b.f)-toMin(t.start)+1440)%1440,len:(toMin(b.t)-toMin(b.f)+1440)%1440,k:b.k==='P'||b.k==='AU'?b.k:''})).filter(b=>b.len);
+  const mk=f0=>bs.map(b=>{const f=f0+b.o;return{f,t:f+b.len,len:b.len,k:b.k||kind(b.len)}});
   // feste Uhrzeit (Katalogbeginn am selben Tag), sonst relativ zum tatsächlichen Beginn
   let cs=base+toMin(t.start);if(cs-s>720)cs-=1440;if(s-cs>720)cs+=1440;
   const fix=mk(cs),useFix=fix.every(b=>b.f>=s&&b.t<=e),list=useFix?fix:mk(s);
@@ -480,7 +480,7 @@ function drawTour(){
   <div id="tDays" style="grid-column:1/-1;display:${t.valid==='days'?'flex':'none'};gap:6px;flex-wrap:wrap">${[1,2,3,4,5,6,0].map(d=>`<label style="display:flex;align-items:center;gap:4px;color:var(--ink);min-height:40px;padding:0 10px;border:1px solid var(--ln);border-radius:10px"><input type="checkbox" data-wd="${d}"${(t.days||[]).includes(d)?' checked':''}> ${WDL[d]}</label>`).join('')}</div>
   <label style="grid-column:1/-1">Fahrplanperiode<select class="in" id="tPer">${S.periods.map(p=>`<option value="${esc(p.id)}"${t.pid===p.id?' selected':''}>${esc(p.name)} (${perRange(p)})</option>`).join('')}<option value=""${!t.pid||!S.periods.some(p=>p.id===t.pid)?' selected':''}>Ohne Periode</option></select></label>
   <label>Beginn<input class="in" type="time" id="tSt" value="${esc(t.start)}"></label><label>Ende<input class="in" type="time" id="tEn" value="${esc(t.end)}"></label></div>
-  <label style="display:block;margin-bottom:6px">Unterbrechungen</label><div id="brks">${t.breaks.map((b,i)=>`<div class="brk"><label>von<input class="in" type="time" data-b="${i}" data-k="f" value="${esc(b.f)}"></label><label>bis<input class="in" type="time" data-b="${i}" data-k="t" value="${esc(b.t)}"></label><button class="x" data-rm="${i}" aria-label="Entfernen">×</button><div class="k" id="k${i}"></div></div>`).join('')}</div>
+  <label style="display:block;margin-bottom:6px">Unterbrechungen</label><div id="brks">${t.breaks.map((b,i)=>`<div class="brk"><label>von<input class="in" type="time" data-b="${i}" data-k="f" value="${esc(b.f)}"></label><label>bis<input class="in" type="time" data-b="${i}" data-k="t" value="${esc(b.t)}"></label><button class="x" data-rm="${i}" aria-label="Entfernen">×</button><select class="in" data-b="${i}" data-k="k" style="grid-column:1/-1;min-height:38px;margin-top:-2px"><option value=""${!b.k?' selected':''}>Art automatisch nach Dauer</option><option value="P"${b.k==='P'?' selected':''}>Pause (zählt nicht als Arbeitszeit)</option><option value="AU"${b.k==='AU'?' selected':''}>Arbeitsunterbrechung (zählt als Arbeitszeit)</option></select><div class="k" id="k${i}"></div></div>`).join('')}</div>
   <button class="btn sm" id="addB">+ Unterbrechung</button>
   <div class="calc" id="calc"></div>
   <label>Notiz<input class="in" id="tNote" value="${esc(t.note||'')}"></label>
@@ -490,7 +490,7 @@ function drawTour(){
 function readTour(){edit.nr=$('#tNr').value.trim();edit.valid=$('#tVal').value;edit.days=$$('[data-wd]').filter(i=>i.checked).map(i=>+i.dataset.wd);if($('#tDays'))$('#tDays').style.display=edit.valid==='days'?'flex':'none';edit.start=$('#tSt').value;edit.end=$('#tEn').value;edit.note=$('#tNote').value.trim();edit.pid=$('#tPer').value;$$('[data-b]').forEach(i=>edit.breaks[+i.dataset.b][i.dataset.k]=i.value)}
 function calc(){
   readTour();const t=edit;if(!t.start||!t.end){$('#calc').innerHTML='<div style="grid-column:1/-1">Beginn und Ende eingeben</div>';return}
-  t.breaks.forEach((b,i)=>{const el=$('#k'+i);if(!el)return;if(!b.f||!b.t){el.textContent='';return}const len=(toMin(b.t)-toMin(b.f)+1440)%1440,k=kind(len);el.textContent=`${len} Min. · ${k==='P'?'Pause':k==='AU'?'Arbeitsunterbrechung (zählt als Arbeitszeit)':'kurze Unterbrechung (Arbeitszeit)'}`});
+  t.breaks.forEach((b,i)=>{const el=$('#k'+i);if(!el)return;if(!b.f||!b.t){el.textContent='';return}const len=(toMin(b.t)-toMin(b.f)+1440)%1440,k=b.k||kind(len);el.textContent=`${len} Min. · ${k==='P'?'Pause':k==='AU'?'Arbeitsunterbrechung (zählt als Arbeitszeit)':'kurze Unterbrechung (Arbeitszeit)'}`});
   const m=metrics({...t,breaks:t.breaks.filter(b=>b.f&&b.t)}),st=S.set;
   const flag=(v,lim)=>v>lim?` style="color:var(--red)"`:'';
   $('#calc').innerHTML=`<div><span>Dienstschicht</span><b${flag(m.D,st.maxShift*60)}>${dur(m.D)}</b></div><div><span>Arbeitszeit</span><b${flag(m.W,st.maxWork*60)}>${dur(m.W)}</b></div><div><span>Längster Block</span><b${flag(m.cont,st.maxCont*60)}>${dur(m.cont)}</b></div>${m.lost?'<div style="grid-column:1/-1;color:var(--red);font-size:14px">Eine Unterbrechung liegt ausserhalb der Dienstzeit</div>':''}`;
